@@ -1,0 +1,18 @@
+# Build output
+bin/
+obj/
+*.tmp
+
+# Runtime state written by the app (bookings, runs, batch records)
+src/App/data/
+
+# IDE / editor
+.vs/
+.idea/
+*.user
+*.suo
+.ionide/
+
+# OS
+Thumbs.db
+.DS_Store
