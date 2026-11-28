@@ -23,6 +23,8 @@
     const hiddenSrc = el.querySelector(".rd-hidden-src");
     const recorded = el.querySelector(".rd-recorded");
     const srcLabel = el.querySelector(".rd-src");
+    const devPanel = el.querySelector(".rd-deviation");
+    const devCheck = devPanel && devPanel.querySelector('input[type="checkbox"]');
 
     let last = null;
     let resetPending = false;
@@ -37,11 +39,13 @@
       recorded.textContent = text === "" ? "nothing yet" : text + " " + unit;
       srcLabel.textContent = src ? " (" + src + ")" : "";
       el.classList.toggle("captured", text !== "");
-      if (text !== "") {
-        const v = parseFloat(text);
-        el.classList.toggle("oos", !isNaN(v) && !inSpec(v));
-      } else {
-        el.classList.remove("oos");
+      const v = parseFloat(text);
+      const oos = text !== "" && !isNaN(v) && !inSpec(v);
+      el.classList.toggle("oos", oos);
+      // offer the deviation route only while the recorded value is out of specification
+      if (devPanel) {
+        devPanel.hidden = !oos;
+        if (!oos && devCheck) devCheck.checked = false;
       }
     }
 

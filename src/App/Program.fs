@@ -55,18 +55,20 @@ let submitStep : HttpHandler =
                 Response.ofHtml (Ui.stepPage r k s { Values = withoutPasskeys values; Errors = errors }) ctx
             match Validation.validate r s values with
             | Error errors -> return! rerender errors
-            | Ok(captured, sigs) ->
+            | Ok(captured, sigs, drafts) ->
                 let record =
                     { Key = k
                       CompletedAt = DateTime.Now
                       Values = captured
-                      Signatures = sigs }
-                match Store.complete r record with
-                | Ok() ->
+                      Signatures = sigs
+                      Voided = None }
+                match Store.complete r s.Title record drafts with
+                | Ok raised ->
                     let target =
-                        match Store.nextPending r with
-                        | Some n -> Ui.stepUrl r n
-                        | None -> Ui.runUrl r + "/record"
+                        match raised, Store.nextPending r with
+                        | dev :: _, _ -> Ui.deviationUrl dev
+                        | [], Some n -> Ui.stepUrl r n
+                        | [], None -> Ui.runUrl r + "/record"
                     return! Response.redirectTemporarily target ctx
                 | Error msg -> return! rerender (Map.ofList [ "_form", msg ])
         })
@@ -117,7 +119,7 @@ let submitBooking : HttpHandler =
                 return! render (buildPlan true q) [] Map.empty
             else
                 let signOff = [ { Label = "Reserved by"; Roles = [ Supervisor ] } ]
-                match Validation.validateSignatures values (fun _ _ -> true) signOff with
+                match Validation.validateSignatures values Validation.anyone signOff with
                 | Error errs -> return! render (buildPlan false q) [ "The reservation must be signed by a supervisor." ] (Map.ofList errs)
                 | Ok sigs ->
                     match Planning.reserve (fun () -> buildPlan false q) sigs.Head.PersonId with
@@ -149,6 +151,45 @@ let calendar : HttpHandler =
     fun ctx ->
         let from = parseDate (string ctx.Request.Query["from"]) |> Option.defaultValue Data.today
         Response.ofHtml (BookingUi.calendarPage from) ctx
+
+// ---------------------------------------------------------------- deviations
+
+let private withDeviation (handler: Deviation -> HttpHandler) : HttpHandler =
+    fun ctx ->
+        match Store.findDeviation (routeValue ctx "id") with
+        | Some d -> handler d ctx
+        | None -> notFound "Unknown deviation" ctx
+
+let showDeviation : HttpHandler =
+    withDeviation (fun d -> Response.ofHtml (DeviationUi.deviationPage d Ui.emptyState None))
+
+/// Shared shape of the assess / close handlers: validate the form, apply it, show the result.
+let private deviationAction validate (apply: Deviation -> 'a -> Result<'b, string>) (after: Deviation -> string) : HttpHandler =
+    withDeviation (fun d ctx ->
+        task {
+            let! values = readForm ctx
+            let rerender errors message =
+                Response.ofHtml (DeviationUi.deviationPage d { Values = withoutPasskeys values; Errors = errors } message) ctx
+            match validate d values with
+            | Error errors -> return! rerender errors None
+            | Ok decision ->
+                match apply d decision with
+                | Ok _ -> return! Response.redirectTemporarily (after d) ctx
+                | Error e -> return! rerender Map.empty (Some e)
+        })
+
+let assessDeviation : HttpHandler =
+    deviationAction
+        Validation.validateAssessment
+        (fun d a -> Store.assess d.Id a)
+        (fun d ->
+            // after "repeat the step", go straight back to the step so it can be performed again
+            match Store.findDeviation d.Id, Store.findRun d.RunId with
+            | Some { Assessment = Some { Decision = RepeatStep } }, Some r -> Ui.stepUrl r d.Step
+            | _ -> Ui.deviationUrl d.Id)
+
+let closeDeviation : HttpHandler =
+    deviationAction (fun _ values -> Validation.validateClosure values) (fun d c -> Store.close d.Id c) (fun d -> Ui.deviationUrl d.Id)
 
 // ---------------------------------------------------------------- telemetry & simulator
 
@@ -213,6 +254,10 @@ wapp.UseRouting()
         post "/bookings/{id}/cancel" cancelBooking
         post "/bookings/{id}/start" startRun
         get "/resources" (page BookingUi.resourcesPage)
+        get "/deviations" (page DeviationUi.deviationsPage)
+        get "/deviations/{id}" showDeviation
+        post "/deviations/{id}/assess" assessDeviation
+        post "/deviations/{id}/close" closeDeviation
         get "/recipe" (page Ui.recipePage)
         get "/run/{run}" (withRun (fun r -> Response.ofHtml (Ui.runPage r)))
         get "/run/{run}/record" (withRun (fun r -> Response.ofHtml (Ui.recordPage r)))

@@ -13,6 +13,24 @@ dotnet run
 
 Open http://localhost:5077. Demo passkeys are listed on **Simulator** (`/sim`).
 
+## Deviations (out-of-spec readings)
+
+An out-of-specification reading is rejected unless it is recorded **under a deviation**:
+
+1. **Raise:** in the reading widget, tick "Record this value under a deviation", describe what happened and choose the
+   immediate action. The step's signatories sign it as normal; the value is tagged with the deviation id (`DEV-0001`).
+2. **Hold:** the run is held, and nothing more can be recorded until the deviation is assessed.
+3. **Assess:** a supervisor **who did not sign the step** sets the severity (minor / major / critical) and decides:
+   - *Continue at risk*: keep the value and carry on, or
+   - *Repeat the step*: the step record is voided (kept, greyed out, for audit) and the step is performed again with fresh
+     readings.
+
+   A critical deviation cannot continue at risk.
+4. **Close:** QA records the root-cause category, investigation, corrective/preventive action (CAPA) and product impact.
+
+The batch record shows **NOT RELEASABLE** while any of its deviations is open. The header shows the number of open
+deviations, and `/deviations` lists them all.
+
 ## Saved state and factory reset
 
 Bookings, runs and signed step records are saved to `src/App/data/mes-state.json` after every change. To use a different
@@ -80,6 +98,7 @@ Steps, in order:
 | `Planning.fs` | Availability of rooms, equipment and people, with reasons; auto-allocation; reservation under a lock |
 | `Ui.fs` | Falco.Markup views; one generic form renderer drives every step |
 | `BookingUi.fs` | Room calendar, bookings list and detail, booking planner, resources page |
+| `DeviationUi.fs` | Deviation list; detail page with supervisor assessment and QA closure forms |
 | `wwwroot/app.js` | Live reading widget (poll, capture when stable, manual fallback); planner auto-refresh |
 
 Form fields are one of: `Note`, `Affirm`, `Reading`, `Entry`, `LotSelect`, `EquipmentCheck`, `CleanCheck`. Adding a step means adding data to `Recipe.fs`, not writing a new form.

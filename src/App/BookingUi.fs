@@ -297,7 +297,7 @@ let resourcesPage () =
         Store.bookings ()
         |> List.filter (fun b -> Booking.overlaps horizon.Start horizon.End b && pred b)
         |> List.sortBy (fun b -> b.Start)
-    let bookingList bs =
+    let bookingList (bs: Booking list) =
         Elem.span [] [
             for b in bs do
                 Elem.span [ cls "pill" ] [ Elem.a [ Attr.href (bookingUrl b.Id) ] [ txt $"{b.Id} {dateRange b}" ] ]

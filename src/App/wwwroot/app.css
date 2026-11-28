@@ -178,3 +178,23 @@ table.alloc tr.secondary td:first-child { padding-left: 1.4rem; color: var(--mut
 .card.danger { border-color: var(--bad); }
 .card.danger h2 { color: var(--bad); }
 .btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+/* ---------------------------------------------------------------- deviations */
+.navcount { display: inline-block; margin-left: .3rem; min-width: 1.3rem; padding: 0 .35rem; border-radius: 99px; background: var(--bad); color: #fff; font-size: .75rem; text-align: center; }
+.banner.hold { background: var(--bad-bg); border: 2px solid var(--bad); color: var(--bad); }
+.banner.hold .pill { margin-left: .3rem; text-decoration: none; }
+a.pill { text-decoration: none; }
+.rd-deviation { margin-top: .6rem; padding: .6rem .75rem; border: 1px solid var(--bad); border-radius: 6px; background: var(--bad-bg); }
+.rd-deviation[hidden] { display: none; }
+.rd-deviation .dev-intro { margin: 0 0 .5rem; color: var(--bad); }
+.rd-deviation .dev-check { display: flex; gap: .5rem; align-items: center; font-weight: 600; }
+.rd-deviation .dev-check input { width: 20px; height: 20px; }
+textarea { display: block; width: 100%; margin-top: .25rem; padding: .5rem .6rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.field select { display: block; width: 100%; margin-top: .25rem; padding: .5rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; min-height: 42px; background: #fff; }
+.voided { opacity: .65; }
+.card.is-voided { background: #fafafa; }
+.card.is-voided h2 { text-decoration: line-through; }
+label.choice { display: flex; gap: .6rem; align-items: flex-start; padding: .45rem 0; cursor: pointer; }
+label.choice input { width: 20px; height: 20px; margin-top: .15rem; flex: none; }
+table.kv th { width: 11rem; text-transform: none; font-size: .85rem; color: var(--muted); }
+strong.bad { color: var(--bad); }

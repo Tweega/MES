@@ -291,7 +291,9 @@ type ValueSource =
 type CapturedValue =
     { FieldId: string
       Value: string
-      Source: ValueSource option }
+      Source: ValueSource option
+      /// Deviation under which an out-of-specification value was recorded
+      Deviation: string option }
 
 type Signature =
     { Label: string
@@ -302,11 +304,112 @@ type Signature =
 /// One step instance: a step definition, optionally bound to a batch number.
 type StepKey = { StepId: string; Batch: int option }
 
+/// A step record set aside (kept for audit) because the step must be performed again.
+type VoidInfo =
+    { Reason: string
+      Deviation: string
+      VoidedAt: DateTime }
+
 type StepRecord =
     { Key: StepKey
       CompletedAt: DateTime
       Values: CapturedValue list
-      Signatures: Signature list }
+      Signatures: Signature list
+      Voided: VoidInfo option }
+
+// ---------------------------------------------------------------- deviations
+
+type DeviationStatus =
+    | AwaitingAssessment
+    | Assessed
+    | Closed
+
+type Severity =
+    | Minor
+    | Major
+    | Critical
+
+type Decision =
+    /// Keep the recorded value and carry on; the batch is at risk until QA closes the deviation
+    | ContinueAtRisk
+    /// Void the step record and perform the step again
+    | RepeatStep
+
+type Impact =
+    | NoImpact
+    | PotentialImpact
+    | ConfirmedImpact
+
+type Assessment =
+    { Severity: Severity
+      Decision: Decision
+      Rationale: string
+      By: Signature }
+
+type Closure =
+    { RootCause: string
+      Investigation: string
+      Capa: string
+      Impact: Impact
+      By: Signature }
+
+/// What the operator states when recording an out-of-spec value under deviation.
+type DeviationDraft =
+    { FieldId: string
+      FieldLabel: string
+      Device: string
+      Value: decimal
+      Unit: string
+      Spec: string
+      Source: ValueSource
+      Description: string
+      ImmediateAction: string }
+
+type Deviation =
+    { Id: string
+      RunId: string
+      Step: StepKey
+      StepTitle: string
+      Draft: DeviationDraft
+      RaisedAt: DateTime
+      RaisedBy: Signature list
+      Status: DeviationStatus
+      Assessment: Assessment option
+      Closure: Closure option }
+
+module Deviation =
+    let severityName =
+        function
+        | Minor -> "Minor"
+        | Major -> "Major"
+        | Critical -> "Critical"
+
+    let decisionName =
+        function
+        | ContinueAtRisk -> "Continue at risk"
+        | RepeatStep -> "Repeat the step"
+
+    let impactName =
+        function
+        | NoImpact -> "No impact on product quality"
+        | PotentialImpact -> "Potential impact (further testing required)"
+        | ConfirmedImpact -> "Confirmed impact"
+
+    let statusName =
+        function
+        | AwaitingAssessment -> "Awaiting assessment"
+        | Assessed -> "Awaiting QA closure"
+        | Closed -> "Closed"
+
+    let immediateActions =
+        [ "Stopped processing and informed the supervisor"
+          "Re-measured; result still out of specification"
+          "Material / product placed on hold"
+          "Equipment taken out of use and labelled"
+          "Other (see description)" ]
+
+    let rootCauses =
+        [ "Equipment"; "Material"; "Method / procedure"; "Person"; "Environment"; "Measurement system"; "Not determined" ]
 
 type ProductionRun =
     { RunId: string

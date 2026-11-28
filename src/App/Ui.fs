@@ -13,6 +13,7 @@ let pill kind (text: string) = Elem.span [ cls ("pill " + kind) ] [ txt text ]
 let runUrl (r: ProductionRun) = "/run/" + r.RunId
 let stepUrl (r: ProductionRun) k = runUrl r + "/step/" + Store.keyString k
 let bookingUrl id = "/bookings/" + id
+let deviationUrl id = "/deviations/" + id
 
 let stepLabel (k: StepKey) (s: StepDef) =
     match k.Batch with
@@ -49,6 +50,11 @@ let layout (title: string) (run: ProductionRun option) (content: XmlNode list) =
                     Elem.a [ Attr.href "/bookings" ] [ txt "Bookings" ]
                     Elem.a [ Attr.href "/bookings/new" ] [ txt "New booking" ]
                     Elem.a [ Attr.href "/resources" ] [ txt "Resources" ]
+                    let openCount = Store.deviations () |> List.filter (fun d -> d.Status <> Closed) |> List.length
+                    Elem.a [ Attr.href "/deviations" ] [
+                        txt "Deviations"
+                        if openCount > 0 then Elem.span [ cls "navcount" ] [ txt (string openCount) ] else Text.empty
+                    ]
                     Elem.a [ Attr.href "/recipe" ] [ txt "Recipe" ]
                     Elem.a [ Attr.href "/sim" ] [ txt "Simulator" ]
                 ]
@@ -65,6 +71,45 @@ let layout (title: string) (run: ProductionRun option) (content: XmlNode list) =
             | None -> Text.empty
             Elem.main [] content
             Elem.script [ Attr.src "/app.js" ] []
+        ]
+    ]
+
+// ---------------------------------------------------------------- deviations on a run
+
+let deviationStatusPill (d: Deviation) =
+    match d.Status with
+    | AwaitingAssessment -> pill "bad" (Deviation.statusName d.Status)
+    | Assessed -> pill "warn" (Deviation.statusName d.Status)
+    | Closed -> pill "ok" (Deviation.statusName d.Status)
+
+/// Banner shown while deviations hold the run
+let holdBanner (r: ProductionRun) =
+    match Store.holding r with
+    | [] -> Text.empty
+    | ds ->
+        Elem.div [ cls "banner hold" ] [
+            Elem.strong [] [ txt "RUN ON HOLD. " ]
+            txt "Nothing more can be recorded until a supervisor has assessed: "
+            for d in ds do
+                Elem.a [ cls "pill bad"; Attr.href (deviationUrl d.Id) ] [ txt $"{d.Id} · {d.Draft.FieldLabel}" ]
+        ]
+
+/// Table of a run's deviations
+let deviationTable (ds: Deviation list) =
+    Elem.table [] [
+        Elem.thead [] [ Elem.tr [] [ for h in [ "ID"; "Step"; "Reading"; "Value"; "Spec"; "Severity"; "Decision"; "Status" ] do Elem.th [] [ txt h ] ] ]
+        Elem.tbody [] [
+            for d in ds do
+                Elem.tr [] [
+                    Elem.td [] [ Elem.a [ Attr.href (deviationUrl d.Id) ] [ Elem.strong [] [ txt d.Id ] ] ]
+                    Elem.td [] [ txt (match d.Step.Batch with Some b -> $"B{b} · {d.StepTitle}" | None -> d.StepTitle) ]
+                    Elem.td [] [ txt d.Draft.FieldLabel ]
+                    Elem.td [ cls "num" ] [ txt $"%g{d.Draft.Value} {d.Draft.Unit}" ]
+                    Elem.td [] [ txt d.Draft.Spec ]
+                    Elem.td [] [ txt (d.Assessment |> Option.map (fun a -> Deviation.severityName a.Severity) |> Option.defaultValue "—") ]
+                    Elem.td [] [ txt (d.Assessment |> Option.map (fun a -> Deviation.decisionName a.Decision) |> Option.defaultValue "—") ]
+                    Elem.td [] [ deviationStatusPill d ]
+                ]
         ]
     ]
 
@@ -98,11 +143,18 @@ let runPage (r: ProductionRun) =
                 txt "Team: "
                 txt (r.Staff |> List.map (fun s -> $"{Data.personName s.PersonId} ({Role.name s.Role})") |> String.concat ", ")
             ]
-            Elem.p [] [ txt $"{r.Records.Length} of {total} steps complete." ]
+            let done' = Store.sequence r |> List.filter (fun (k, _) -> (Store.recordFor r k).IsSome) |> List.length
+            Elem.p [] [ txt $"{done'} of {total} steps complete." ]
+            holdBanner r
             match next with
-            | Some k -> Elem.a [ cls "btn primary"; Attr.href (stepUrl r k) ] [ txt "Open next step →" ]
-            | None -> Elem.p [ cls "ok" ] [ txt "All steps complete. Run ready for QA review." ]
+            | Some k when (Store.holding r).IsEmpty -> Elem.a [ cls "btn primary"; Attr.href (stepUrl r k) ] [ txt "Open next step →" ]
+            | Some _ -> Text.empty
+            | None when (Store.openDeviations r).IsEmpty -> Elem.p [ cls "ok" ] [ txt "All steps complete and no open deviations. Batch record ready for QA release." ]
+            | None -> Elem.p [ cls "warn" ] [ txt "All steps complete, but the batch cannot be released while deviations are open." ]
         ]
+        match Store.deviationsFor r.RunId with
+        | [] -> Text.empty
+        | ds -> Elem.section [ cls "card" ] [ Elem.h2 [] [ txt "Deviations" ]; deviationTable ds ]
         Elem.div [ cls "groups" ] [
             for name, steps in groups do
                 Elem.section [ cls "card" ] [ Elem.h2 [] [ txt name ]; Elem.ol [ cls "steps" ] (steps |> List.map item) ]
@@ -266,6 +318,30 @@ let private readingWidget (r: ProductionRun) (scenarioPrefix: string) (st: FormS
                     Elem.input [ Attr.type' "text"; Attr.name (id + "__reason"); Attr.value (value st (id + "__reason")); Attr.placeholder "e.g. balance interface offline – read from display" ]
                 ]
             ]
+            let priorOos = Validation.parseDecimal prior |> Option.exists (fun v -> not (Limit.within limit v))
+            let devKey = id + "__dev"
+            Elem.div ([ cls "rd-deviation" ] @ bool "hidden" (not priorOos && value st devKey <> "yes")) [
+                Elem.p [ cls "dev-intro" ] [
+                    Elem.strong [] [ txt "Out of specification. " ]
+                    txt "Re-measure if you think the reading is wrong. Otherwise record the value under a deviation: the run is then held until a supervisor assesses it."
+                ]
+                Elem.label [ cls "dev-check" ] [
+                    Elem.input ([ Attr.type' "checkbox"; Attr.name devKey; Attr.value "yes" ] @ bool "checked" (value st devKey = "yes"))
+                    Elem.span [] [ txt "Record this value under a deviation" ]
+                ]
+                Elem.label [] [
+                    txt "What happened"
+                    Elem.textarea [ Attr.name (id + "__dev_desc"); Attr.rows "3"; Attr.placeholder "Describe the observation, what was checked, and anything unusual" ] [ txt (value st (id + "__dev_desc")) ]
+                ]
+                Elem.label [] [
+                    txt "Immediate action taken"
+                    Elem.select [ Attr.name (id + "__dev_action") ] [
+                        Elem.option [ Attr.value "" ] [ txt "— select —" ]
+                        for a in Deviation.immediateActions do
+                            Elem.option ([ Attr.value a ] @ bool "selected" (value st (id + "__dev_action") = a)) [ txt a ]
+                    ]
+                ]
+            ]
             Elem.div [ cls "rd-captured" ] [
                 txt "Recorded: "
                 Elem.strong [ cls "rd-recorded" ] [ txt (if prior = "" then "nothing yet" else $"{prior} {ch.Unit}") ]
@@ -404,6 +480,9 @@ let private recordView (r: ProductionRun) (rec': StepRecord) =
                             | Some Auto -> txt "telemetry"
                             | Some(Manual reason) -> pill "warn" $"MANUAL: {reason}"
                             | None -> Text.empty
+                            match v.Deviation with
+                            | Some dev -> Elem.a [ cls "pill bad"; Attr.href (deviationUrl dev) ] [ txt $"OUT OF SPEC · {dev}" ]
+                            | None -> Text.empty
                         ]
                     ]
             ]
@@ -413,6 +492,21 @@ let private recordView (r: ProductionRun) (rec': StepRecord) =
                 Elem.li [] [ txt $"{sg.Label}: {sg.PersonName} ({sg.PersonId}) at {Fmt.dts sg.SignedAt}" ]
         ]
     ]
+
+/// A voided attempt, shown greyed out for the audit trail
+let private voidedView (r: ProductionRun) (rec': StepRecord) =
+    match rec'.Voided with
+    | None -> Text.empty
+    | Some v ->
+        Elem.div [ cls "voided" ] [
+            Elem.p [] [
+                pill "bad" "VOIDED"
+                txt $" {Fmt.dts v.VoidedAt} under "
+                Elem.a [ Attr.href (deviationUrl v.Deviation) ] [ txt v.Deviation ]
+                txt $" — {v.Reason}"
+            ]
+            recordView r rec'
+        ]
 
 let stepPage (r: ProductionRun) (k: StepKey) (s: StepDef) (st: FormState) =
     let ks = Store.keyString k
@@ -427,12 +521,18 @@ let stepPage (r: ProductionRun) (k: StepKey) (s: StepDef) (st: FormState) =
         match next with
         | Some n -> Elem.a [ cls "btn primary"; Attr.href (stepUrl r n) ] [ txt label ]
         | None -> Text.empty
+    let voided =
+        match Store.voidedFor r k with
+        | [] -> Text.empty
+        | vs -> Elem.section [ cls "card" ] (Elem.h2 [] [ txt "Earlier attempts (voided)" ] :: (vs |> List.map (voidedView r)))
     match Store.recordFor r k with
     | Some rec' ->
         layout s.Title (Some r) [
             header
+            holdBanner r
             Elem.section [ cls "card" ] [ Elem.h2 [] [ txt $"Completed {Fmt.dt rec'.CompletedAt}" ]; recordView r rec' ]
-            nextButton "Next step →"
+            voided
+            if (Store.holding r).IsEmpty then nextButton "Next step →" else Text.empty
         ]
     | None when next <> Some k ->
         layout s.Title (Some r) [
@@ -442,11 +542,14 @@ let stepPage (r: ProductionRun) (k: StepKey) (s: StepDef) (st: FormState) =
                 nextButton "Go to the step that is due →"
             ]
         ]
+    | None when not (Store.holding r).IsEmpty ->
+        layout s.Title (Some r) [ header; holdBanner r; voided ]
     | None ->
         let eligible (so: SignOff) =
             Data.people |> List.filter (fun p -> so.Roles |> List.exists (Validation.bookedOn r p))
         layout s.Title (Some r) [
             header
+            voided
             Elem.form [ Attr.method "post"; Attr.action (stepUrl r k); cls "stepform"; Attr.create "autocomplete" "off" ] [
                 match st.Errors |> Map.tryFind "_form" with
                 | Some e -> Elem.div [ cls "banner err" ] [ txt e ]
@@ -478,15 +581,26 @@ let recordPage (r: ProductionRun) =
                   txt (r.Allocation |> Map.toList |> List.map (fun (slot, id) -> $"{slot}: {id}") |> String.concat " · ")
               ]
               if manual > 0 then Elem.p [ cls "warn" ] [ txt $"{manual} value(s) were entered manually and need review." ] else Text.empty
+              let openDevs = Store.openDeviations r
+              let complete = (Store.nextPending r).IsNone
+              Elem.h3 [] [ txt "Release status" ]
+              if not openDevs.IsEmpty then
+                  Elem.p [ cls "banner err" ] [ txt $"NOT RELEASABLE: {openDevs.Length} open deviation(s) must be closed by QA first." ]
+              elif not complete then Elem.p [ cls "warn" ] [ txt "In progress: not all steps are complete." ]
+              else Elem.p [ cls "ok" ] [ txt "All steps complete and no open deviations: ready for QA release." ]
           ]
+          holdBanner r
+          match Store.deviationsFor r.RunId with
+          | [] -> Text.empty
+          | ds -> Elem.section [ cls "card" ] [ Elem.h2 [] [ txt "Deviations" ]; deviationTable ds ]
           if r.Records.IsEmpty then Elem.section [ cls "card" ] [ Elem.p [] [ txt "No steps recorded yet." ] ] else Text.empty ]
         @ (r.Records
            |> List.map (fun rec' ->
                let title = Store.findStep r rec'.Key |> Option.map (stepLabel rec'.Key) |> Option.defaultValue (Store.keyString rec'.Key)
-               Elem.section [ cls "card" ] [
+               Elem.section [ cls (if rec'.Voided.IsSome then "card is-voided" else "card") ] [
                    Elem.h2 [] [ txt title ]
                    Elem.p [ cls "muted" ] [ txt $"Completed {Fmt.dts rec'.CompletedAt}" ]
-                   recordView r rec'
+                   if rec'.Voided.IsSome then voidedView r rec' else recordView r rec'
                ]))
     )
 

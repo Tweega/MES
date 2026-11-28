@@ -86,3 +86,9 @@ let read (channelId: string) (key: string) : Reading =
 let resetAll () =
     scenarios.Clear()
     offline.Clear()
+
+/// Forget the simulated outcomes for every reading whose scenario key starts with a prefix
+/// (used when a step is repeated, so the new attempt gets fresh readings).
+let forget (prefix: string) =
+    for k in scenarios.Keys |> Seq.filter (fun k -> k.StartsWith prefix) |> Seq.toList do
+        scenarios.TryRemove k |> ignore

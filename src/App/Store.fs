@@ -63,6 +63,8 @@ let private firstFreeId = 1013
 let mutable private bookingList = seedBookings ()
 let mutable private runList: ProductionRun list = []
 let mutable private nextId = firstFreeId
+let mutable private deviationList: Deviation list = []
+let mutable private nextDeviation = 1
 
 // ---------------------------------------------------------------- persistence
 
@@ -84,11 +86,15 @@ type Snapshot =
       SavedAt: DateTime
       NextBookingId: int
       Bookings: Booking list
-      Runs: RunState list }
+      Runs: RunState list
+      // added in version 2; absent in version-1 files
+      Deviations: Deviation list option
+      NextDeviationId: int option }
 
 let private jsonOptions =
     let o = JsonSerializerOptions(WriteIndented = true)
-    JsonFSharpOptions.Default().AddToJsonSerializerOptions o
+    // skippable options: fields added later (e.g. Voided, Deviation) are simply absent in older files
+    JsonFSharpOptions.Default().WithSkippableOptionFields().AddToJsonSerializerOptions o
     o
 
 type PersistenceInfo =
@@ -137,11 +143,13 @@ let private save () =
     | Some path ->
         let now = DateTime.Now
         let snapshot =
-            { Version = 1
+            { Version = 2
               SavedAt = now
               NextBookingId = nextId
               Bookings = bookingList
-              Runs = runList |> List.map toState }
+              Runs = runList |> List.map toState
+              Deviations = Some deviationList
+              NextDeviationId = Some nextDeviation }
         Directory.CreateDirectory(Path.GetDirectoryName path) |> ignore
         let tmp = path + ".tmp"
         File.WriteAllText(tmp, JsonSerializer.Serialize(snapshot, jsonOptions))
@@ -153,6 +161,7 @@ let private save () =
 let transact (saveFailed: string -> 'e) (change: unit -> Result<'a, 'e>) : Result<'a, 'e> =
     locked (fun () ->
         let bookings, runs, next = bookingList, runList, nextId
+        let devs, nextDev = deviationList, nextDeviation
         let records = runList |> List.map (fun r -> r, r.Records)
         match change () with
         | Error e -> Error e
@@ -164,6 +173,8 @@ let transact (saveFailed: string -> 'e) (change: unit -> Result<'a, 'e>) : Resul
                 bookingList <- bookings
                 runList <- runs
                 nextId <- next
+                deviationList <- devs
+                nextDeviation <- nextDev
                 for r, recs in records do
                     r.Records <- recs
                 let where = statePath |> Option.defaultValue "?"
@@ -184,6 +195,8 @@ let openStore (path: string) =
                 bookingList <- s.Bookings
                 runList <- runs |> List.choose snd
                 nextId <- s.NextBookingId
+                deviationList <- s.Deviations |> Option.defaultValue []
+                nextDeviation <- s.NextDeviationId |> Option.defaultValue (deviationList.Length + 1)
                 lastSaved <- Some s.SavedAt
                 let skipped = runs |> List.filter (snd >> Option.isNone) |> List.map (fun (x, _) -> x.RunId)
                 loadMessage <-
@@ -203,6 +216,8 @@ let factoryReset () =
     transact keepMessage (fun () ->
         bookingList <- seedBookings ()
         runList <- []
+        deviationList <- []
+        nextDeviation <- 1
         nextId <- firstFreeId
         Telemetry.resetAll ()
         Ok())
@@ -285,19 +300,102 @@ let sequence (r: ProductionRun) =
 
 let findStep (r: ProductionRun) key = sequence r |> List.tryFind (fun (k, _) -> k = key) |> Option.map snd
 
-let recordFor (r: ProductionRun) key = r.Records |> List.tryFind (fun x -> x.Key = key)
+/// The current (not voided) record of a step, if it has been completed.
+let recordFor (r: ProductionRun) key =
+    r.Records |> List.tryFind (fun x -> x.Key = key && x.Voided.IsNone)
+
+/// Records voided because the step had to be repeated (kept for audit)
+let voidedFor (r: ProductionRun) key =
+    r.Records |> List.filter (fun x -> x.Key = key && x.Voided.IsSome)
 
 let nextPending (r: ProductionRun) =
     sequence r |> List.tryFind (fun (k, _) -> (recordFor r k).IsNone) |> Option.map fst
 
-let complete (r: ProductionRun) (record: StepRecord) =
+// ---------------------------------------------------------------- deviations
+
+let deviations () = deviationList
+let findDeviation id = deviationList |> List.tryFind (fun d -> d.Id = id)
+let deviationsFor (runId: string) = deviationList |> List.filter (fun d -> d.RunId = runId)
+
+/// Deviations that hold the run: nothing more may be recorded until a supervisor assesses them.
+let holding (r: ProductionRun) =
+    deviationsFor r.RunId |> List.filter (fun d -> d.Status = AwaitingAssessment)
+
+let openDeviations (r: ProductionRun) =
+    deviationsFor r.RunId |> List.filter (fun d -> d.Status <> Closed)
+
+let private replaceDeviation (d: Deviation) =
+    deviationList <- deviationList |> List.map (fun x -> if x.Id = d.Id then d else x)
+
+/// Record a completed step, raising a deviation for each out-of-spec value recorded under one.
+/// Returns the ids of the deviations raised.
+let complete (r: ProductionRun) (stepTitle: string) (record: StepRecord) (drafts: DeviationDraft list) =
     transact keepMessage (fun () ->
-        if (recordFor r record.Key).IsNone && nextPending r = Some record.Key then
-            r.Records <- r.Records @ [ record ]
-            if (nextPending r).IsNone then setStatus r.BookingId Completed
-            Ok()
+        if not (holding r).IsEmpty then
+            Error "The run is on hold: a deviation is awaiting supervisor assessment."
+        elif (recordFor r record.Key).IsSome || nextPending r <> Some record.Key then
+            Error "This step is not the next step due, or it has already been completed."
         else
-            Error "This step is not the next step due, or it has already been completed.")
+            let raised =
+                drafts
+                |> List.map (fun draft ->
+                    let d =
+                        { Id = $"DEV-%04d{nextDeviation}"
+                          RunId = r.RunId
+                          Step = record.Key
+                          StepTitle = stepTitle
+                          Draft = draft
+                          RaisedAt = record.CompletedAt
+                          RaisedBy = record.Signatures
+                          Status = AwaitingAssessment
+                          Assessment = None
+                          Closure = None }
+                    nextDeviation <- nextDeviation + 1
+                    d)
+            let devFor fieldId = raised |> List.tryFind (fun d -> d.Draft.FieldId = fieldId) |> Option.map (fun d -> d.Id)
+            let values =
+                record.Values
+                |> List.map (fun v -> if v.Deviation.IsSome then { v with Deviation = devFor v.FieldId } else v)
+            r.Records <- r.Records @ [ { record with Values = values } ]
+            deviationList <- deviationList @ raised
+            if (nextPending r).IsNone then setStatus r.BookingId Completed
+            Ok(raised |> List.map (fun d -> d.Id)))
+
+/// Supervisor assessment. Repeating the step voids its record so it must be performed again.
+let assess (deviationId: string) (a: Assessment) =
+    transact keepMessage (fun () ->
+        match findDeviation deviationId with
+        | None -> Error "Unknown deviation."
+        | Some d when d.Status <> AwaitingAssessment -> Error "This deviation has already been assessed."
+        | Some d ->
+            match findRun d.RunId with
+            | None -> Error "The run for this deviation no longer exists."
+            | Some r ->
+                if a.Decision = RepeatStep then
+                    r.Records <-
+                        r.Records
+                        |> List.map (fun x ->
+                            if x.Key = d.Step && x.Voided.IsNone then
+                                { x with Voided = Some { Reason = $"Step to be repeated ({a.Rationale})"; Deviation = d.Id; VoidedAt = DateTime.Now } }
+                            else x)
+                    // the run is no longer complete if its last step is being repeated
+                    match findBooking r.BookingId with
+                    | Some b when b.Status = Completed -> setStatus b.Id InProgress
+                    | _ -> ()
+                    // fresh simulated readings for the new attempt
+                    Telemetry.forget $"{r.RunId}:{keyString d.Step}:"
+                replaceDeviation { d with Status = Assessed; Assessment = Some a }
+                Ok d)
+
+/// QA closure.
+let close (deviationId: string) (c: Closure) =
+    transact keepMessage (fun () ->
+        match findDeviation deviationId with
+        | None -> Error "Unknown deviation."
+        | Some d when d.Status <> Assessed -> Error "Only an assessed deviation can be closed."
+        | Some d ->
+            replaceDeviation { d with Status = Closed; Closure = Some c }
+            Ok())
 
 // ---------------------------------------------------------------- resolving recipe slots against a run
 
