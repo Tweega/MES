@@ -23,7 +23,8 @@ Built so far, in this order (each was a user request):
 4. **Deviations.** An out-of-spec reading can be recorded under a deviation: raised → run held → independent supervisor
    assessment (continue at risk / repeat step) → QA closure. The batch record is not releasable while deviations are open.
 
-Git: two commits on `main` (`1b603e2`, `720fda1`), working tree clean at handover. No remote.
+Git: all work is on `main` (run `git log --oneline` for the history), one commit per feature plus these notes. No
+remote. The working tree was clean at handover.
 
 ## Stack and running it
 
