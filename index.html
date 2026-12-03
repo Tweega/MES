@@ -86,7 +86,34 @@ ul,ol{margin:0 0 12px;padding-left:20px;max-width:74ch}li{margin-bottom:6px}
       <p class="lede">A project's requirements are a tree of <b>specification functions</b>. Each function's inputs are holes, and its rule is a composition of predicates over those inputs. When every input is filled and the rule holds, it outputs a <b>validated</b> value. An item with parts (a mixer's base and its interchangeable bowl) is a function of its parts. Once no holes are left and no rule fails, the whole can be evaluated, and its value is the <b>allocation document</b>: what was allocated, and why each choice was allowed.</p>
     </div>
   </div>
+</div></section>
 
+<section class="band alt"><div class="wrap">
+  <h2>From arithmetic to allocation</h2>
+  <div class="cols">
+    <div>
+      <h3>An expression with holes</h3>
+      <p><code>(a + b) × c</code> is a function of three numbers, with one number out. <code>a</code>, <code>b</code> and <code>c</code> are its holes, and its <b>arity</b> is 3. With holes still open, it isn't a number yet: it's a function waiting for its arguments.</p>
+      <p>A hole can be filled with another expression, and then the whole grows. Fill <code>a</code> with <code>d − e</code> and it becomes <code>((d − e) + b) × c</code>. One hole was replaced by something that expects two, so the arity goes from 3 to 4. In general, filling one hole of an arity-<i>n</i> function with an arity-<i>m</i> function gives <b><i>n − 1 + m</i></b>.</p>
+      <ul>
+        <li>A <b>number</b> has arity 0, so filling a hole with one shrinks the expression by one. This is <b>fulfilment</b>.</li>
+        <li>A <b>binary operator</b> has arity 2, so filling a hole with one grows the expression by one. This is <b>refinement</b>: a requirement broken into parts.</li>
+      </ul>
+      <p>It grows in two directions. <b>On the input side (contravariant)</b>, at its leaves, a hole is replaced by something that needs inputs itself. <b>On the output side (covariant)</b>, at its root, the whole becomes one input of something bigger: fed into <code>… ÷ k</code>, its output is now an input, and <code>k</code> is a new hole. At arity 0 it is a value and can be evaluated. Until then it can be inspected, checked and shown, but not evaluated.</p>
+    </div>
+    <div>
+      <h3>The same, with components</h3>
+      <div class="scroll"><table><thead><tr><th>Step</th><th>Expression</th><th>Arity</th></tr></thead><tbody>
+        <tr><td>Asked</td><td><code>Project(room, mixer, press)</code></td><td>3</td></tr>
+        <tr><td>Refined</td><td><code>Project(room, Mixer(base, bowl), press)</code></td><td>4</td></tr>
+        <tr><td>Refined</td><td><code>Project(room, Mixer(base, bowl), Press(frame, tooling))</code></td><td>5</td></tr>
+        <tr><td>Filled</td><td><code>Project(LAB-08, Mixer(MXB-02, bowl), Press(TPR-01, TL-09R-B))</code></td><td class="ar1">1</td></tr>
+        <tr><td>Filled</td><td><code>Project(LAB-08, Mixer(MXB-02, BWL-20-01), Press(TPR-01, TL-09R-B))</code></td><td class="ar0">0</td></tr>
+      </tbody></table></div>
+      <p>On the output side, the project can itself become an input: a campaign of projects sharing a pool of bowls, or the job that starts from the booking and fills holes left open at booking.</p>
+      <p><b>One difference from arithmetic:</b> <code>+</code> always gives a number, but <code>Mixer</code> gives a mixer only if the bowl fits the base, both suit the purpose, and both stay in service through the window. A filled hole that breaks a rule leaves no output, as an empty hole does, but it also gives a reason. That is why the output is <code>Validated&lt;'T&gt;</code>: having one is proof that the rule held. Types do the rest: the <code>bowl</code> hole takes a validated bowl and nothing else.</p>
+    </div>
+  </div>
   <div class="canvas" role="img" aria-label="Three expression trees: (a + b) × c with three holes; a replaced by d − e, four holes; and Project(room, Mixer(base, bowl), press), four holes">
     <svg viewBox="0 0 1100 330">
       <!-- panel 1: (a + b) × c -->
@@ -128,34 +155,6 @@ ul,ol{margin:0 0 12px;padding-left:20px;max-width:74ch}li{margin-bottom:6px}
     <div class="legend">
       <span><i class="dot" style="border-color:var(--hole)"></i>A hole: an input still to fill</span>
       <span><i class="dot" style="border-color:var(--ink);background:var(--ink)"></i>What replaced a hole: a function of two more</span>
-    </div>
-  </div>
-</div></section>
-
-<section class="band alt"><div class="wrap">
-  <h2>From arithmetic to allocation</h2>
-  <div class="cols">
-    <div>
-      <h3>An expression with holes</h3>
-      <p><code>(a + b) × c</code> is a function of three numbers, with one number out. <code>a</code>, <code>b</code> and <code>c</code> are its holes, and its <b>arity</b> is 3. With holes still open, it isn't a number yet: it's a function waiting for its arguments.</p>
-      <p>A hole can be filled with another expression, and then the whole grows. Fill <code>a</code> with <code>d − e</code> and it becomes <code>((d − e) + b) × c</code>. One hole was replaced by something that expects two, so the arity goes from 3 to 4. In general, filling one hole of an arity-<i>n</i> function with an arity-<i>m</i> function gives <b><i>n − 1 + m</i></b>.</p>
-      <ul>
-        <li>A <b>number</b> has arity 0, so filling a hole with one shrinks the expression by one. This is <b>fulfilment</b>.</li>
-        <li>A <b>binary operator</b> has arity 2, so filling a hole with one grows the expression by one. This is <b>refinement</b>: a requirement broken into parts.</li>
-      </ul>
-      <p>It grows in two directions. <b>On the input side (contravariant)</b>, at its leaves, a hole is replaced by something that needs inputs itself. <b>On the output side (covariant)</b>, at its root, the whole becomes one input of something bigger: fed into <code>… ÷ k</code>, its output is now an input, and <code>k</code> is a new hole. At arity 0 it is a value and can be evaluated. Until then it can be inspected, checked and shown, but not evaluated.</p>
-    </div>
-    <div>
-      <h3>The same, with components</h3>
-      <div class="scroll"><table><thead><tr><th>Step</th><th>Expression</th><th>Arity</th></tr></thead><tbody>
-        <tr><td>Asked</td><td><code>Project(room, mixer, press)</code></td><td>3</td></tr>
-        <tr><td>Refined</td><td><code>Project(room, Mixer(base, bowl), press)</code></td><td>4</td></tr>
-        <tr><td>Refined</td><td><code>Project(room, Mixer(base, bowl), Press(frame, tooling))</code></td><td>5</td></tr>
-        <tr><td>Filled</td><td><code>Project(LAB-08, Mixer(MXB-02, bowl), Press(TPR-01, TL-09R-B))</code></td><td class="ar1">1</td></tr>
-        <tr><td>Filled</td><td><code>Project(LAB-08, Mixer(MXB-02, BWL-20-01), Press(TPR-01, TL-09R-B))</code></td><td class="ar0">0</td></tr>
-      </tbody></table></div>
-      <p>On the output side, the project can itself become an input: a campaign of projects sharing a pool of bowls, or the job that starts from the booking and fills holes left open at booking.</p>
-      <p><b>One difference from arithmetic:</b> <code>+</code> always gives a number, but <code>Mixer</code> gives a mixer only if the bowl fits the base, both suit the purpose, and both stay in service through the window. A filled hole that breaks a rule leaves no output, as an empty hole does, but it also gives a reason. That is why the output is <code>Validated&lt;'T&gt;</code>: having one is proof that the rule held. Types do the rest: the <code>bowl</code> hole takes a validated bowl and nothing else.</p>
     </div>
   </div>
   <h3>The rules are a schema, enforced locally</h3>
