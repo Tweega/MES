@@ -14,8 +14,11 @@ its output is a validated version of its input. The validation rules are a compo
 inputs to a boolean. A document on how this might work, including how the pipeline UI highlights the inputs still to
 be specified.*
 
-Status: **written 2026-12-03, design only, round 1 open (Q1 to Q10).** No code. Paths under *In Streamline* below are
-in `C:\work\fs\streamline`.
+Status: **written 2026-12-03, design only, round 1 open.** No code. 2026-12-12: everything is to be built in the MES
+first, and Streamline comes in later, for whatever proves general (see *Where Streamline comes in*). That answers Q1
+and Q10. Where the sections below say "Streamline's canvas", read "the MES's own pages" for now. Paths under *In
+Streamline* are in `C:\work\fs\streamline`. The page ([requirements-pipeline.html](requirements-pipeline.html)) is
+still the 2026-12-03 version.
 
 ## The idea in one paragraph
 
@@ -367,32 +370,82 @@ browser against a snapshot of the resources. The server runs it again when the p
 
 ## Where Streamline comes in
 
-| Option | What it means | For | Against |
-|---|---|---|---|
-| **A. Streamline's model, evaluated** (recommended for a first step) | Specification functions are a kind of the Function provider (`kind: "spec"`) registered with Discovery, so the palette shows them. The graph is composed on Streamline's canvas and checked by `SpecCheck`. Materialising evaluates the graph once, in the MES transaction, and the output is the document. No actors. | Uses what exists (holes, types, the check, the canvas). The rules are pure functions, easy to test. | "Materialise" means something lighter here than it does for streams. |
-| **B. Materialised as a live pipeline** | As A, and then the pipeline keeps running. Its leaves are fed by streams of the resources' state (the Maintenance service at 9016 already knows service windows; the MES's bookings as a source). The rules are re-evaluated as that state changes, and the document is a stream. A booking whose press becomes overdue *after* it was reserved raises an event (CR_055's predicates and frames) instead of being found at R02. | This is what Streamline adds. The allocation stays true, not just true when it was signed. | More to build: MES state as Streamline sources. |
+**Later, and only for what proves general.** The model is built in the MES first: specification functions, rules,
+`Validated`, the check, the document. The UI is built there too, in the MES's own pages: the tree coloured by state, the
+holes list, the picker. The MES doesn't depend on Streamline for any of it. When it works, we see which pieces have
+nothing pharma-specific in them (see the next section) and propose those to Streamline as core CRs, in general terms.
 
-The recommendation is **A, then B**: the same specification functions serve both. B is A's graph with its leaves bound
-to streams instead of to fixed values.
+What Streamline might then offer, as later steps rather than a plan:
+
+| Step | What it means | What it would need from Streamline |
+|---|---|---|
+| **Authoring on the canvas** | A template drawn on Streamline's composition canvas, not only generated from the recipe. | A graph kind for templates with holes, with its own check (as runs and triggers have), if the MES's check proves general. |
+| **Live allocation** | The allocation stays true after reservation. The leaves are fed by streams of the resources' state (service windows, bookings), and a booking whose press becomes overdue raises an event instead of being found at R02. | MES state as Streamline sources; the rules as functions over streams; CR_055's predicates and frames for the events. |
+| **Data gathering** | Holes filled by requests to collectors (a form, a dropped file...), as in the next section. | Requests as messages, collectors as services, and inputs that receive one validated value. |
+
+The same specification functions should serve all three: a live allocation is the evaluated tree with its leaves bound
+to streams instead of to fixed values. Keeping the rules pure and free of MES storage makes that move possible.
+
+## Build it all here first, then look for the abstractions (the user, 2026-12-12)
+
+Everything gets built in the MES first. Once it's working, we look at which abstractions have emerged, and only those
+that prove general go to Streamline as core CRs. The user expects two layers above the pharma one:
+
+1. **Collecting data through forms in a UI.** The MES's generic form engine (one engine renders every recipe step)
+   isn't specific to pharma. Forms are one way of filling holes.
+2. **More general still: messages that start a data-gathering process.** A website is told to generate a URL. A user,
+   perhaps a specific one, opens it, signs in and enters data for schema *x*. Submitting the form updates a recipe
+   runner somewhere, which then moves to its next step. Forms are only one way to collect: a dropped file is another,
+   and there are bound to be more.
+
+**A function's inputs are seen two ways.** At one level an input is a trigger (it says *something has arrived, go on*).
+At another, it is a stream input carrying data (the form's record). These may be one idea: a stream input on which a
+single validated value arrives. A trigger is that same input when only the arrival matters. A hole, then, is an input
+still waiting for its value, and a request to collect is what fills it.
+
+**The shape that may emerge** (to check against what the MES actually needs, not to build now):
+
+- **A request:** the schema, who may answer (anyone, a role, a named person), a deadline, and the run and step it
+  belongs to. The request is sent as a message.
+- **A collector:** receives the request and returns a value of that schema, with its provenance (who, when, how,
+  signature). Examples of collectors:
+  - a web form at a one-off URL
+  - a dropped file
+  - an API or webhook push
+  - an e-mail reply
+  - a scan (barcode, label)
+  - an instrument or device reading (the MES's telemetry widget already does this)
+  - a reading from another system (LIMS, ERP, a historian)
+  - a value an AI proposes for a person to approve
+  - an approval or e-signature on its own, a trigger with a signer
+- **The runner:** waits on the hole, validates what arrives (the rules above), records it, and moves on. The MES's step
+  sequencing (`Store.nextPending`, `complete`) is the first such runner.
+
+What to watch for while building, as signs that something is general:
+
+- the request and the collector need nothing pharma-specific
+- the form engine needs no MES types
+- a second collector (a dropped file) slots in without the runner changing
 
 ## Decisions taken to write this (each the user's to overturn)
 
 | | What | Decision |
 |---|---|---|
-| D1 | Evaluated or materialised as actors | Evaluated (option A) first; live (B) as a later step. |
+| D1 | Evaluated or materialised as actors | Evaluated, in the MES. Live is a later step, with Streamline (see *Where Streamline comes in*). |
 | D2 | The output of a function | `Validated<'T>`: the input's value with the evidence, constructed only by `Spec.run`. |
 | D3 | Rules | Predicates over the inputs, composed with `All`, `Any`, `Not` and `Implies`; named, with the inputs they read, so they can be evaluated early and explained. |
 | D4 | The context (purpose, window) | A header node bound to every function's `context` input, not drawn as wires. |
 | D5 | Compatibility of parts | A rule of the composite, reading attributes of the parts (`Fits` on the bowl, the base's model), not a fixed pairing. |
 | D6 | The example | A planetary mixer (base + bowl) added to the MES seed data. It is invented, like everything else there (`MXB-01`, `MXB-02`, `BWL-20-01` to `-04`, one bowl that fits only `MXB-01`). The press + tooling and mill + screen become composites too. |
-| D7 | Where the check runs | Shared code, in the browser on every edit and on the server under the reservation lock. |
+| D7 | Where the check runs | On the server, on every change to the planner form (the MES renders on the server) and again under the reservation lock. |
+| D8 | Where it is built | **The user's, 2026-12-12:** everything in the MES first, and Streamline later for whatever proves general. |
 
 ## Questions (round 1)
 
 | | Question | Why it matters |
 |---|---|---|
-| Q1 | Should the specification functions live in Streamline (registered with Discovery, composed on its canvas) with the MES calling it, or as a library the MES uses with Streamline's canvas only for authoring? | Option A is written the first way. The second is simpler, but less of it is Streamline. |
-| Q2 | Is one evaluation at reservation enough, or should the allocation stay live (option B)? | B decides whether MES state becomes Streamline sources. |
+| Q1 | ~~Should the specification functions live in Streamline, or in a library the MES uses?~~ | **Answered 2026-12-12 (D8):** in the MES, Streamline later. |
+| Q2 | Is one evaluation at reservation enough for now? Live allocation would come later, with Streamline. | Without live allocation, a press that becomes overdue after reservation is still found at R02, as it is today. |
 | Q3 | Should people and rooms be specification functions too, or only equipment? | The cross-input rules (no person twice) then live in the project node. |
 | Q4 | Should a hole be allowed to stay open until a later gate (for example, choose the bowl at start of run, not at booking)? | This adds a deferred state and a second materialisation: the booking, then the run. |
 | Q5 | Should compatibility of parts be an attribute of the part (`Fits: base models`) or a table owned by the equipment group? | D5 takes the attribute. A table is easier to change without touching items. |
@@ -400,7 +453,8 @@ to streams instead of to fixed values.
 | Q7 | The document: the booking (data and its page), or also an export (PDF, a signed record)? | GMP may want it as a record in its own right. |
 | Q8 | Should the template always come from the recipe, or may a planner draw one by hand (a study with no master recipe)? | Bookings already allow `RecipeCode = None`. |
 | Q9 | Should rules be F# only, or also written as expressions in a file, as functions are (`data/functions`)? | Expressions let QA change a rule without a build, but rules are GMP-relevant, so who may change one matters. |
-| Q10 | The MES repo has no remote and commits only when asked. Should it be treated like mimics (ask before each commit)? | Housekeeping. |
+| Q10 | ~~Ask before each commit in the MES repo?~~ | **Answered:** yes, as its CLAUDE.md says. |
+| Q11 | Which comes first: allocation (this note), or data gathering by request (a step's data asked for at a URL, the runner moving on when it arrives)? | Data gathering is the more general layer, but allocation is what this note designs. The form engine is already there for steps. |
 
 ## A possible plan (once the questions are answered)
 
@@ -409,9 +463,10 @@ to streams instead of to fixed values.
    rules; the recipe-to-template generator; the mixer added to the seed data; `Planning.plan` and `reserve` on top of it
    (same behaviour, checked against today's).
 3. **The check and the document:** `SpecCheck` with its kinds; the document with its evidence; `Allocation.Parts`.
-4. **The UI:** the Project kind of graph on the canvas, port states, counts, collapse, the holes list, the picker, and
-   automatic filling.
+4. **The UI, in the MES:** the project's tree on the planner page, coloured by state, with counts and collapse; the
+   holes list, the picker and automatic filling.
 5. **Shown to work:** a booking with the mixer, one bowl that doesn't fit and one that does; the reservation refused
    under the lock when the bowl is taken meanwhile; the testers' guide.
-6. (If Q2 says so) **Live:** the leaves fed by the Maintenance service and MES bookings; a rule failing after
-   reservation raises an event.
+6. **Take stock:** which pieces turned out general (the model, the check, the form engine, requests and collectors),
+   written up as candidate core CRs for Streamline. Live allocation and authoring on the canvas would follow from
+   those.
