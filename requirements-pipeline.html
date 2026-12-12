@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CR_064 Requirements Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a design document to read and answer
+   IDEA the composition canvas itself: the template drawn with its holes lit
+   PICTURE the project template as the canvas would show it, every port in its state
+   COLOUR ice ground, ink, hot pink for holes; amber failing, green valid, grey pending
+   TYPE Space Grotesk 500 + Inter, JetBrains Mono for code
+   LAYOUT title and the one-paragraph idea across the top, the canvas picture full width beneath; then sections */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f2f7);--soft:light-dark(#3d5a66,#9fbcc7);--card:light-dark(#ffffff,#0d3243);--line:light-dark(#b5d3de,#245062);--hole:#ff2e7e;--fail:light-dark(#c77700,#ffb02e);--ok:light-dark(#178a4a,#3fd17f);--wait:light-dark(#8aa3ad,#6f8c97);--code:light-dark(#eef8fb,#082b3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px);max-width:20ch}
+h2{font-size:clamp(24px,2.6vw,30px);margin-bottom:14px}
+h3{font-size:19px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end}
+.lede{font-size:17px}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 12px;font-size:14px}
+.chip.h{border-color:var(--hole);color:var(--hole)}
+.canvas{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+.canvas svg{display:block;width:100%;min-width:860px;height:auto}
+svg text{font-family:Inter,sans-serif;fill:var(--ink)}
+.bx{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.bx.f{stroke:var(--fail);stroke-width:2}.bx.h{stroke:var(--hole);stroke-width:2}
+.t{font:600 14px "Space Grotesk",sans-serif}.s{font-size:13px;fill:var(--soft)}
+.w{fill:none;stroke-width:2.5}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2.5px solid}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3.5vw,48px)}
+.scroll{overflow-x:auto;margin:10px 0 18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;font-size:14px;color:var(--soft)}
+td:first-child{font-weight:600;white-space:nowrap}
+code{font:13.5px "JetBrains Mono",ui-monospace,monospace;background:var(--code);padding:1px 4px;border-radius:3px;overflow-wrap:anywhere}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font:13.5px/1.5 "JetBrains Mono",ui-monospace,monospace;margin:10px 0 16px}
+pre code{background:none;padding:0}
+ul{margin:0 0 12px;padding-left:20px;max-width:74ch}li{margin-bottom:6px}
+.alt{background:var(--card);border-block:1px solid var(--line)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:15px}
+.alt .panel{background:var(--bg)}
+.panel h4{margin:0 0 10px;font:600 15px "Space Grotesk",sans-serif;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.panel h4 span{font-weight:500;color:var(--hole)}
+.row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:baseline}
+.row b{font-weight:600}.row small{color:var(--soft);font-size:13.5px}
+.row .act{font-size:13.5px;color:var(--hole);white-space:nowrap}
+.mk{font-weight:700}.mk.h{color:var(--hole)}.mk.f{color:var(--fail)}.mk.o{color:var(--ok)}.mk.w{color:var(--wait)}
+.btn{display:inline-block;margin-top:10px;border:1.5px solid var(--hole);color:var(--hole);border-radius:6px;padding:6px 12px;font-size:14px;font-weight:600}
+.doc{font:14px/1.7 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto}
+.doc div{white-space:pre}
+.rec{border-left:4px solid var(--hole);padding:4px 0 4px 16px;margin:14px 0}
+.q td:first-child{color:var(--hole)}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:820px){.top,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:3px 0;white-space:normal}.stack td::before{content:attr(data-l);display:block;font-size:12.5px;font-weight:600;color:var(--soft)}}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Project requirements as a pipeline with holes</h1>
+      <div class="status"><span class="chip">CR_064</span><span class="chip">Design only, no code</span><span class="chip h">Round 1 open: Q1 to Q10</span><span class="chip">03-Dec-2026</span></div>
+    </div>
+    <div>
+      <p class="lede">A recipe's resource requirements become a <b>pipeline template</b>: a tree of specification functions. Each function's inputs are holes. Its rule is a composition of predicates over those inputs. Its output is the input made <b>validated</b>. An item with parts (a mixer's base and bowl) is a function of its parts. The pipeline can be materialised once it has no holes and no failing rules, and what it produces is the <b>allocation document</b>: the booking.</p>
+    </div>
+  </div>
+
+  <div class="canvas" role="img" aria-label="A project template on the composition canvas, with filled, failing and empty inputs">
+    <svg viewBox="0 0 1100 560">
+      <!-- wires -->
+      <path class="w" style="stroke:var(--ok)" d="M220 62 C270 62 270 96 320 96"/>
+      <path class="w" style="stroke:var(--fail)" d="M220 142 C270 142 270 124 320 124"/>
+      <path class="w" style="stroke:var(--ok)" d="M220 232 C270 232 270 266 320 266"/>
+      <path class="w" style="stroke:var(--hole)" stroke-dasharray="6 5" d="M220 312 C270 312 270 294 320 294"/>
+      <path class="w" style="stroke:var(--fail)" d="M540 106 L640 106"/>
+      <path class="w" style="stroke:var(--hole)" stroke-dasharray="6 5" d="M540 266 L640 266"/>
+      <path class="w" style="stroke:var(--hole)" stroke-dasharray="6 5" d="M220 392 L640 392"/>
+      <path class="w" style="stroke:var(--hole)" stroke-dasharray="6 5" d="M220 462 C430 462 430 440 640 440"/>
+      <path class="w" style="stroke:var(--wait)" stroke-dasharray="6 5" d="M880 256 L940 256"/>
+      <!-- leaves -->
+      <g><rect class="bx" x="20" y="36" width="200" height="52" rx="6"/><text class="t" x="34" y="57">Item · MIXER-BASE</text><text class="s" x="34" y="77">MXB-02 · fits, in service, free</text><circle cx="20" cy="62" r="7" fill="var(--ok)" stroke="var(--ok)" stroke-width="2.5"/></g>
+      <g><rect class="bx f" x="20" y="116" width="200" height="52" rx="6"/><text class="t" x="34" y="137">Item · BOWL-20L</text><text class="s" x="34" y="157">BWL-20-03</text><text x="198" y="137" style="fill:var(--fail);font-weight:700">!</text><circle cx="20" cy="142" r="7" fill="var(--fail)" stroke="var(--fail)" stroke-width="2.5"/></g>
+      <g><rect class="bx" x="20" y="206" width="200" height="52" rx="6"/><text class="t" x="34" y="227">Item · PRESS-ROTARY</text><text class="s" x="34" y="247">TPR-01 · in service, free</text><circle cx="20" cy="232" r="7" fill="var(--ok)" stroke="var(--ok)" stroke-width="2.5"/></g>
+      <g><rect class="bx h" x="20" y="286" width="200" height="52" rx="6"/><text class="t" x="34" y="307">Item · TOOLING-9R</text><text class="s" x="34" y="327">empty: choose an item</text><text x="198" y="307" style="fill:var(--hole);font-weight:700">!</text><circle cx="20" cy="312" r="7" fill="var(--card)" stroke="var(--hole)" stroke-width="2.5"/></g>
+      <g><rect class="bx h" x="20" y="366" width="200" height="52" rx="6"/><text class="t" x="34" y="387">Room</text><text class="s" x="34" y="407">empty: choose a room</text><text x="198" y="387" style="fill:var(--hole);font-weight:700">!</text><circle cx="20" cy="392" r="7" fill="var(--card)" stroke="var(--hole)" stroke-width="2.5"/></g>
+      <g><rect class="bx h" x="20" y="436" width="200" height="52" rx="6"/><text class="t" x="34" y="457">Staff · 4 roles</text><text class="s" x="34" y="477">3 of 4 filled: operator 2</text><text x="198" y="457" style="fill:var(--hole);font-weight:700">!</text><circle cx="20" cy="462" r="7" fill="var(--card)" stroke="var(--hole)" stroke-width="2.5"/></g>
+      <!-- composites -->
+      <g><rect class="bx f" x="320" y="44" width="220" height="124" rx="6"/><text class="t" x="336" y="68">Equipment · mixer</text><text x="470" y="68" style="fill:var(--fail);font-size:13px;font-weight:600">1 failing</text>
+        <circle cx="320" cy="96" r="7" fill="var(--ok)" stroke="var(--ok)" stroke-width="2.5"/><text class="s" x="336" y="100">base</text>
+        <circle cx="320" cy="124" r="7" fill="var(--fail)" stroke="var(--fail)" stroke-width="2.5"/><text class="s" x="336" y="128">bowl</text>
+        <text x="336" y="152" style="fill:var(--fail);font-size:13px">fits: BWL-20-03 fits MXB-01, not MXB-02</text></g>
+      <g><rect class="bx h" x="320" y="214" width="220" height="104" rx="6"/><text class="t" x="336" y="238">Equipment · press</text><text x="472" y="238" style="fill:var(--hole);font-size:13px;font-weight:600">1 to fill</text>
+        <circle cx="320" cy="266" r="7" fill="var(--ok)" stroke="var(--ok)" stroke-width="2.5"/><text class="s" x="336" y="270">press</text>
+        <circle cx="320" cy="294" r="7" fill="var(--card)" stroke="var(--hole)" stroke-width="2.5"/><text class="s" x="336" y="298">tooling</text></g>
+      <!-- project -->
+      <g><rect class="bx h" x="640" y="44" width="240" height="430" rx="6"/><text class="t" x="656" y="70">Project · VLZ-050 trial</text><text x="656" y="90" style="fill:var(--hole);font-size:13px;font-weight:600">3 to fill · 1 failing</text>
+        <circle cx="640" cy="106" r="7" fill="var(--fail)" stroke="var(--fail)" stroke-width="2.5"/><text class="s" x="656" y="125">mixer</text>
+        <circle cx="640" cy="266" r="7" fill="var(--card)" stroke="var(--hole)" stroke-width="2.5"/><text class="s" x="656" y="285">press</text>
+        <circle cx="640" cy="392" r="7" fill="var(--card)" stroke="var(--hole)" stroke-width="2.5"/><text class="s" x="656" y="411">room</text>
+        <circle cx="640" cy="440" r="7" fill="var(--card)" stroke="var(--hole)" stroke-width="2.5"/><text class="s" x="656" y="459">staff</text>
+        <text class="s" x="656" y="160" style="fill:var(--ink);font-weight:600">Rules across inputs</text>
+        <text class="s" x="656" y="182">✓ no item allocated twice</text>
+        <text class="s" x="656" y="202">✓ no person in two roles</text>
+        <text class="s" x="656" y="222">… fixed kit in the room</text>
+        <text class="s" x="668" y="240">(pending: room)</text>
+        <circle cx="880" cy="256" r="7" fill="var(--card)" stroke="var(--wait)" stroke-width="2.5"/></g>
+      <!-- document -->
+      <g><rect x="940" y="206" width="140" height="100" rx="6" fill="none" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="6 5"/><text class="t" x="954" y="232">Allocation</text><text class="t" x="954" y="250">document</text><text class="s" x="954" y="276">Materialise:</text><text class="s" x="954" y="294">3 holes, 1 failing</text></g>
+      <!-- context -->
+      <rect x="20" y="506" width="1060" height="38" rx="6" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <text class="s" x="36" y="530"><tspan style="fill:var(--ink);font-weight:600">Project header</tspan>  VLZ-050-TAB · R&amp;D · from 08-Dec · 3 batches  ·  context to every node, not drawn as wires (D4)</text>
+    </svg>
+    <div class="legend">
+      <span><i class="dot" style="border-color:var(--hole)"></i>Empty: a hole to fill</span>
+      <span><i class="dot" style="border-color:var(--fail);background:var(--fail)"></i>Filled, a rule fails</span>
+      <span><i class="dot" style="border-color:var(--wait)"></i>Pending: a rule waits for another input</span>
+      <span><i class="dot" style="border-color:var(--ok);background:var(--ok)"></i>Filled and valid</span>
+      <span>Dashed ring: deferred to a later gate (Q4)</span>
+    </div>
+  </div>
+  <p style="margin-top:10px;font-size:14px;color:var(--soft)">The mixer, its bases and bowls are invented for the example (D6); the MES has no mixer yet. Everything in the MES is fictitious.</p>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>From arithmetic to allocation: a specification is a function, fulfilment is applying it</h2>
+  <div class="cols">
+    <div>
+      <h3>An expression with holes</h3>
+      <p><code>(a + b) × c</code> is a function of three numbers, with one number out. <code>a</code>, <code>b</code> and <code>c</code> are its holes, and its <b>arity</b> is 3. With holes still open, it isn't a number yet: it's a function waiting for its arguments.</p>
+      <p>A hole can be filled with another expression, and then the whole grows. Fill <code>a</code> with <code>d − e</code> and it becomes <code>((d − e) + b) × c</code>. One hole was replaced by something that expects two, so the arity goes from 3 to 4. In general, filling one hole of an arity-<i>n</i> function with an arity-<i>m</i> function gives <b><i>n − 1 + m</i></b>.</p>
+      <ul>
+        <li>A <b>number</b> has arity 0, so filling a hole with one shrinks the expression by one. This is <b>fulfilment</b>.</li>
+        <li>A <b>binary operator</b> has arity 2, so filling a hole with one grows the expression by one. This is <b>refinement</b>: a requirement broken into parts.</li>
+      </ul>
+      <p>It grows in two directions. <b>On the input side (contravariant)</b>, at its leaves, a hole is replaced by something that needs inputs itself. <b>On the output side (covariant)</b>, at its root, the whole becomes one input of something bigger: fed into <code>… ÷ k</code>, its output is now an input, and <code>k</code> is a new hole. At arity 0 it is a value and can be evaluated. This is Streamline's own rule: materialisable at <code>[] -&gt; WriteResult</code>.</p>
+    </div>
+    <div>
+      <h3>The same, with components</h3>
+      <div class="scroll"><table><thead><tr><th>Step</th><th>Expression</th><th>Arity</th></tr></thead><tbody>
+        <tr><td>Asked</td><td><code>Project(room, mixer, press)</code></td><td>3</td></tr>
+        <tr><td>Refined</td><td><code>Project(room, Mixer(base, bowl), press)</code></td><td>4</td></tr>
+        <tr><td>Refined</td><td><code>Project(room, Mixer(base, bowl), Press(frame, tooling))</code></td><td>5</td></tr>
+        <tr><td>Filled</td><td><code>Project(LAB-08, Mixer(MXB-02, bowl), Press(TPR-01, TL-09R-B))</code></td><td style="color:var(--hole);font-weight:600">1</td></tr>
+        <tr><td>Filled</td><td><code>Project(LAB-08, Mixer(MXB-02, BWL-20-01), Press(TPR-01, TL-09R-B))</code></td><td style="color:var(--ok);font-weight:600">0</td></tr>
+      </tbody></table></div>
+      <p>On the output side, the project can itself become an input: a campaign of projects sharing a pool of bowls, or the run that starts from the booking and fills the holes left open at booking (Q4).</p>
+      <p><b>One difference from arithmetic:</b> <code>+</code> always gives a number, but <code>Mixer</code> gives a mixer only if the bowl fits the base, both suit the purpose, and both stay in service through the window. A filled hole that breaks a rule leaves no output, as an empty hole does, but it also gives a reason. That is why the output is <code>Validated&lt;'T&gt;</code>: having one is proof that the rule held. Types do the rest: the <code>bowl</code> hole takes a validated bowl and nothing else.</p>
+    </div>
+  </div>
+  <h3>The rules are a schema, enforced locally</h3>
+  <p>Taken together, the rules describe what a valid allocation is. That is a <b>schema</b>, but it isn't held somewhere remote and checked when the document is saved, as a database constraint or a JSON schema would be. Each part of it lives with its function, and is enforced <b>where that function is, when its holes are filled</b>.</p>
+  <div class="cols">
+    <ul>
+      <li><b>Errors are found at the hole that causes them</b>, not reported against the whole document. "BWL-20-03 fits MXB-01, not MXB-02" belongs to the mixer's <code>bowl</code> input, and the canvas shows it there.</li>
+      <li><b>They are found as the user works:</b> on each edit, with half the holes still open. A remote schema can only answer at save, and only about the whole.</li>
+    </ul>
+    <ul>
+      <li><b>They compose as the functions do.</b> A new composite brings its own rules, and the schema of the whole is its parts' rules taken together. There's no second description to keep in step with the first.</li>
+      <li><b>Materialising runs the same rules again</b>, under the reservation lock, because the bookings and service dates they read may have changed since the hole was filled. This isn't a separate schema check.</li>
+    </ul>
+  </div>
+  <div class="rec"><b>So: a requirement specification is a function, and fulfilling it is applying that function.</b> Writing the requirements writes the function: its holes are what must be chosen, and its rules are what a choice must satisfy. Refining a requirement grows the function on the input side. Using the result elsewhere grows it on the output side. Allocating fills the holes, each one checked by the rules that read it. At arity 0 the function is evaluated, and its value is the allocation document, each part carrying the evidence that its rules held.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>What already exists makes this mostly composition</h2>
+  <div class="cols">
+    <div>
+      <h3>In the MES</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Piece</th><th>What it does now</th></tr></thead><tbody>
+        <tr><td data-l="Piece"><code>Requirement</code></td><td data-l="What it does now">The recipe asks for equipment by slot and type. A secondary item names its parent's slot: tooling for the press, screen for the mill, bin for the blender, filter bag for the dryer.</td></tr>
+        <tr><td data-l="Piece">The rules</td><td data-l="What it does now"><code>equipmentProblems</code>: usage allows the purpose, service valid through the booking's end, not booked elsewhere. Also <code>roomProblems</code>, <code>personProblems</code>, no item or person twice.</td></tr>
+        <tr><td data-l="Piece"><code>Candidate</code></td><td data-l="What it does now">Every option for a slot, with the reasons it can't be used.</td></tr>
+        <tr><td data-l="Piece"><code>plan auto</code></td><td data-l="What it does now">Fills what's missing with the first available option.</td></tr>
+        <tr><td data-l="Piece"><code>reserve</code></td><td data-l="What it does now">Checks everything again under a lock, then writes the <code>Booking</code>.</td></tr>
+      </tbody></table></div>
+      <p>The MES checks that tooling is of the right type, but not that it suits <i>this</i> press.</p>
+    </div>
+    <div>
+      <h3>In Streamline</h3>
+      <div class="scroll"><table class="stack"><thead><tr><th>Piece</th><th>What it does now</th></tr></thead><tbody>
+        <tr><td data-l="Piece"><code>PipelineGraph</code></td><td data-l="What it does now">Nodes are services. A binding connects one node's output to another node's input, by parameter id.</td></tr>
+        <tr><td data-l="Piece"><code>GraphCheck</code></td><td data-l="What it does now"><code>unboundInput</code>, <code>typeMismatch</code>, <code>missingBuildParameter</code>, … A graph is materialisable when the check finds nothing. The browser and the server share it.</td></tr>
+        <tr><td data-l="Piece">Types as text</td><td data-l="What it does now">Equal texts match, so the canvas offers only candidates of the right type.</td></tr>
+        <tr><td data-l="Piece">The canvas</td><td data-l="What it does now">Ports are green when bound and red when not. A node that lacks something is outlined with a <code>!</code> badge, and what it lacks is its tooltip.</td></tr>
+        <tr><td data-l="Piece">Graph kinds</td><td data-l="What it does now">Pipeline, run and trigger, each with its own check. A Project kind can join them.</td></tr>
+      </tbody></table></div>
+      <p>What's new is that the values here are single values (an item, a person, a room, a date range), not time series.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>A specification is a function: inputs, a rule, a validated output</h2>
+  <div class="cols">
+<pre><code>type SpecInput =
+    { Id: string       // "base", "bowl", "item"
+      Type: string     // "Validated MIXER-BASE"
+      Label: string }
+
+type Rule&lt;'I&gt; =
+    | Check of name: string * reads: string list
+             * holds: ('I -&gt; bool) * explain: ('I -&gt; string)
+    | All of Rule&lt;'I&gt; list
+    | Any of Rule&lt;'I&gt; list
+    | Not of Rule&lt;'I&gt;
+    | Implies of Rule&lt;'I&gt; * Rule&lt;'I&gt;
+
+type Spec&lt;'I, 'O&gt; =
+    { Name: string     // "Equipment.MIXER-PLANETARY"
+      Inputs: SpecInput list
+      Rule: Rule&lt;'I&gt;
+      Make: 'I -&gt; 'O }
+
+/// only Spec.run makes one
+type Validated&lt;'T&gt; =
+    private { Value: 'T; Evidence: RuleResult list }</code></pre>
+    <div>
+      <ul>
+        <li><b>A rule is a predicate, as asked.</b> The leaves are <code>inputs -&gt; bool</code>, and <code>All</code>, <code>Any</code>, <code>Not</code> and <code>Implies</code> compose them. A rule such as <code>serviceValidThrough</code> is written once and reused in every specification.</li>
+        <li><b>A rule names what it reads.</b> A rule whose inputs are all filled is evaluated now, and the rest are <i>pending</i>. If the base is overdue, the user hears so before choosing a bowl.</li>
+        <li><b>Evaluating a rule gives a tree</b> (passed, failed with its explanation, or pending). The UI shows the failing leaves, and the document keeps the passed ones as evidence of why each item was allowed.</li>
+        <li><b><code>Validated&lt;'T&gt;</code> is a type of its own.</b> A parent asks for <code>Validated Bowl</code>, and types match by text, so a value that skipped its rules can't be wired in.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>The levels of the tree</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Level</th><th>Its holes</th><th>Its rule (examples)</th><th>Its output</th></tr></thead><tbody>
+    <tr><td data-l="Level">Item &lt;type&gt;</td><td data-l="Its holes"><code>item</code>: an equipment id</td><td data-l="Its rule">of the type; usage allows the purpose; service valid through the window's end; free in the window</td><td data-l="Its output"><code>Validated Item&lt;type&gt;</code></td></tr>
+    <tr><td data-l="Level">Equipment &lt;type&gt;</td><td data-l="Its holes">one per part, each a validated item</td><td data-l="Its rule">the parts are compatible (<code>bowl.Fits</code> contains <code>base.Model</code>); both suit the purpose; their cleaning can be done together</td><td data-l="Its output"><code>Validated Equipment&lt;type&gt;</code>, holding its parts</td></tr>
+    <tr><td data-l="Level">Room</td><td data-l="Its holes"><code>room</code></td><td data-l="Its rule">usage; free; a usable fixed item for each requirement the room provides</td><td data-l="Its output"><code>Validated Room</code></td></tr>
+    <tr><td data-l="Level">Staff &lt;role&gt; #n</td><td data-l="Its holes"><code>person</code></td><td data-l="Its rule">holds the role; not on leave; not booked elsewhere</td><td data-l="Its output"><code>Validated Person</code></td></tr>
+    <tr><td data-l="Level">Project</td><td data-l="Its holes">one per recipe slot and per role</td><td data-l="Its rule">across inputs: no item twice, no person twice, fixed items belong to the chosen room</td><td data-l="Its output">the allocation document (a terminus)</td></tr>
+  </tbody></table></div>
+
+  <div class="cols">
+    <div>
+      <h3>The bowl, moved between bases</h3>
+      <p>The bowl is a leaf of its own, and no rule ties it to one base. Whether it fits is a rule of the mixer: <i>this</i> bowl with <i>this</i> base. The same bowl can go into another project's mixer with another base, provided the rule holds there and the bowl is free. The press and its tooling, and the mill and its screen, become composites the same way.</p>
+    </div>
+    <div>
+      <h3>Context flows down, values flow up</h3>
+      <p>Most rules need the purpose and the booking window. These come from a <b>Project header</b> node whose output is bound to every function's <code>context</code> input (one output to many inputs, as Streamline's emitter already allows). The canvas doesn't draw those wires, and each node shows the header's values in its tooltip.</p>
+    </div>
+  </div>
+  <div class="rec"><b>Recipe is template, booking is application, reserve is materialisation.</b> <code>Recipe.Requirements</code> generates the tree: a requirement with children (by <code>Parent</code>) becomes a composite, and one without becomes a leaf. The recipe's staffing becomes the staff holes. A booking fills the holes. Reserving runs every rule again under the MES lock (someone may have booked the bowl a moment ago). If all pass, the document is written; if any fail, nothing is stored and the failing rules are shown.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>The UI leads the user to each hole</h2>
+  <p>The composition page gains a fourth kind of graph, <b>Project</b>, with its own check (<code>SpecCheck</code>). The check gains new kinds: <code>unfilledHole</code>, <code>ruleFails</code> (with the rule's name and explanation), <code>rulePending</code> (for information, not blocking) and <code>deferredHole</code> (blocking only at its gate). A node's state is the worst of its inputs' and its own rule's states. The check runs in the browser on every edit, against a snapshot of the resources, and on the server under the reservation lock.</p>
+  <div class="cols" style="margin-top:18px">
+    <div>
+      <h3>1. The canvas, coloured by state</h3>
+      <ul>
+        <li><b>Ports</b> are empty, pending, failing, valid or deferred. <code>Canvas.fs</code> already draws bound and unbound; this adds the other three. The badge's tooltip lists the failing rules.</li>
+        <li><b>Wires carry their state</b>, so an amber trail leads from the project node down to the cause.</li>
+        <li><b>A collapsed composite</b> keeps its count (<i>mixer: 1 failing</i>).</li>
+        <li><b>Choosing a hole lights it and every node above it</b>, using the canvas's existing <code>lit</code> and <code>dim</code> marks.</li>
+        <li><b>Materialise</b> stays disabled and says why: <i>3 holes, 1 failing rule</i>.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>2. The holes list, beside the canvas</h3>
+      <div class="panel">
+        <h4>Still to specify <span>3 holes · 1 failing</span></h4>
+        <div class="row"><span class="mk f">✗</span><span><b>mixer › bowl</b><br><small>BWL-20-03 fits MXB-01, not MXB-02</small></span><span class="act">change</span></div>
+        <div class="row"><span class="mk h">○</span><span><b>press › tooling</b><br><small>9 mm round NC tooling</small></span><span class="act">choose</span></div>
+        <div class="row"><span class="mk h">○</span><span><b>room</b></span><span class="act">choose</span></div>
+        <div class="row"><span class="mk h">○</span><span><b>operator 2</b></span><span class="act">choose</span></div>
+        <div class="row"><span class="mk w">◌</span><span><b>moisture analyser</b><br><small>deferred to start of run (Q4)</small></span><span></span></div>
+      </div>
+      <p style="margin-top:8px;font-size:14.5px">The holes are in tree order, worst first. Choosing one centres the canvas on it and opens the picker.</p>
+    </div>
+  </div>
+  <div class="cols" style="margin-top:10px">
+    <div>
+      <h3>3. The picker: candidates already checked</h3>
+      <p>Choosing a hole offers the items of its type, each with the hole's rules already run against it together with whatever is already filled. This is <code>Planning.Candidate</code> generalised: those that pass come first, and the others are greyed out with their reasons.</p>
+      <p><b>Fill every hole automatically</b> is today's <code>plan auto</code>. It works through the empty holes in tree order, filling each with the first candidate that passes, and never replaces a value the user chose.</p>
+    </div>
+    <div class="panel">
+      <h4>bowl (BOWL-20L) <span style="color:var(--soft)">with base MXB-02 · 08–10 Dec · R&amp;D</span></h4>
+      <div class="row"><span class="mk o">●</span><span><b>BWL-20-01</b><br><small>fits MXB-02 · service to 14-Mar · free</small></span><span></span></div>
+      <div class="row"><span class="mk o">●</span><span><b>BWL-20-04</b><br><small>fits MXB-02 · service to 02-Feb · free</small></span><span></span></div>
+      <div class="row" style="opacity:.6"><span class="mk w">○</span><span><b>BWL-20-03</b><br><small>fits MXB-01, not MXB-02</small></span><span></span></div>
+      <div class="row" style="opacity:.6"><span class="mk w">○</span><span><b>BWL-20-02</b><br><small>booked: VLZ-050 (B-1003, 09–11 Dec)</small></span><span></span></div>
+      <span class="btn">Fill every hole automatically</span>
+    </div>
+  </div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>What is materialised: the allocation document</h2>
+  <div class="cols">
+    <div class="panel doc">
+<div>Allocation · VLZ-050 R&amp;D trial · B-1007</div>
+<div>08-Dec – 10-Dec · 3 batches · R&amp;D</div>
+<div> </div>
+<div>Room   LAB-08  R&amp;D + production · free</div>
+<div>       fixed: HSG-08 ✓ FBD-08 ✓ BLD-08 ✓</div>
+<div>mixer  MXB-02 + BWL-20-01</div>
+<div>       ✓ type ✓ usage ✓ service ✓ fits ✓ free</div>
+<div>press  TPR-01 + TL-09R-B  ...</div>
+<div>Staff  Operator  Amira Okafor (P01)</div>
+<div>       ✓ role ✓ no leave ✓ free  ...</div>
+<div> </div>
+<div>Rules  41 passed · 0 failed</div>
+<div>       evaluated under the reservation lock</div>
+<div>Reserved by Grace Lindqvist (P03), passkey</div>
+    </div>
+    <div>
+      <ul>
+        <li><b>As data:</b> the MES <code>Booking</code>, with <code>Allocation</code> given its parts: <code>Parts: Allocation list option</code>. It is an option so that existing state files still load. Each allocation keeps its evidence: the rules that passed and the values they read.</li>
+        <li><b>As a page:</b> the booking's detail page, showing the tree and the evidence.</li>
+        <li><b>Later:</b> the run's forms (R02 equipment verification, cleaning) take their items from the document, parts included. The bowl gets its own wash-bay cleaning check, separate from the base's cleaning in place.</li>
+      </ul>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Where Streamline comes in: evaluate first, keep it live later</h2>
+  <div class="scroll"><table class="stack"><thead><tr><th>Option</th><th>What it means</th><th>For</th><th>Against</th></tr></thead><tbody>
+    <tr><td data-l="Option">A. Evaluated<br>(first)</td><td data-l="What it means">Specification functions become a kind in the Function provider (<code>kind: "spec"</code>), registered with Discovery and shown in the palette. The graph is composed on the canvas and checked by <code>SpecCheck</code>. Materialising evaluates it once, in the MES transaction. No actors.</td><td data-l="For">Reuses holes, types, the check and the canvas. The rules are pure, so they are easy to test.</td><td data-l="Against">"Materialise" means something lighter here than it does for streams.</td></tr>
+    <tr><td data-l="Option">B. Live<br>(later)</td><td data-l="What it means">As A, but the pipeline keeps running. Its leaves are fed by resource state: the Maintenance service's windows, and the MES's bookings as a source. Rules are evaluated again as that state changes, and a press that becomes overdue after reservation raises an event (as CR_055 does).</td><td data-l="For">This is what Streamline adds: the allocation stays true after it is signed, not only at the moment of signing.</td><td data-l="Against">The MES's state has to become Streamline sources.</td></tr>
+  </tbody></table></div>
+  <p>The same specification functions serve both options. B is A's graph with its leaves bound to streams instead of to fixed values.</p>
+
+  <h3>Decisions taken to write this (each one yours to overturn)</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th></th><th>What</th><th>Decision</th></tr></thead><tbody>
+    <tr><td data-l="">D1</td><td data-l="What">Evaluated or actors</td><td data-l="Decision">Evaluated (A) first; live (B) later.</td></tr>
+    <tr><td data-l="">D2</td><td data-l="What">A function's output</td><td data-l="Decision"><code>Validated&lt;'T&gt;</code>: the value with its evidence, made only by <code>Spec.run</code>.</td></tr>
+    <tr><td data-l="">D3</td><td data-l="What">Rules</td><td data-l="Decision">Predicates composed with <code>All</code>, <code>Any</code>, <code>Not</code> and <code>Implies</code>; each named, and each saying which inputs it reads.</td></tr>
+    <tr><td data-l="">D4</td><td data-l="What">Context</td><td data-l="Decision">A header node bound to every <code>context</code> input, not drawn as wires.</td></tr>
+    <tr><td data-l="">D5</td><td data-l="What">Fit of parts</td><td data-l="Decision">A rule of the composite, reading the parts' attributes (<code>Fits</code> on the bowl).</td></tr>
+    <tr><td data-l="">D6</td><td data-l="What">The example</td><td data-l="Decision">An invented planetary mixer added to the MES seed data (MXB-01, MXB-02, BWL-20-01 to -04, one bowl that fits only MXB-01). The press and tooling, and the mill and screen, become composites too.</td></tr>
+    <tr><td data-l="">D7</td><td data-l="What">Where the check runs</td><td data-l="Decision">Shared code: in the browser on each edit, and on the server under the lock.</td></tr>
+  </tbody></table></div>
+</div></section>
+
+<section class="band alt"><div class="wrap">
+  <h2>Ten questions to answer before any code</h2>
+  <div class="scroll"><table class="stack q"><thead><tr><th></th><th>Question</th><th>Why it matters</th></tr></thead><tbody>
+    <tr><td data-l="">Q1</td><td data-l="Question">Should the specification functions live in Streamline, with the MES calling it, or be a library the MES uses, with the canvas only for authoring?</td><td data-l="Why">This document assumes the first. The second is simpler, but less of it is Streamline.</td></tr>
+    <tr><td data-l="">Q2</td><td data-l="Question">Is one evaluation at reservation enough, or should the allocation stay live (B)?</td><td data-l="Why">It decides whether the MES's state becomes Streamline sources.</td></tr>
+    <tr><td data-l="">Q3</td><td data-l="Question">Should people and rooms be specification functions too, or only equipment?</td><td data-l="Why">It decides whether the cross-input rules live in the project node.</td></tr>
+    <tr><td data-l="">Q4</td><td data-l="Question">May a hole stay open until a later gate (choosing the bowl at start of run)?</td><td data-l="Why">It adds a deferred state and a second materialisation.</td></tr>
+    <tr><td data-l="">Q5</td><td data-l="Question">Should part fit be an attribute of the part, or a table kept by the equipment group?</td><td data-l="Why">A table can be changed without touching the items.</td></tr>
+    <tr><td data-l="">Q6</td><td data-l="Question">Can one part serve two composites in one project, on different days?</td><td data-l="Why">That needs time within a booking, and the MES books a whole window.</td></tr>
+    <tr><td data-l="">Q7</td><td data-l="Question">Is the document only the booking, or also an export (PDF, a signed record)?</td><td data-l="Why">GMP may want it as a record of its own.</td></tr>
+    <tr><td data-l="">Q8</td><td data-l="Question">Should the template always come from the recipe, or may planners draw one by hand?</td><td data-l="Why">Bookings already allow <code>RecipeCode = None</code>.</td></tr>
+    <tr><td data-l="">Q9</td><td data-l="Question">Should rules be F# only, or also expressions in files, as functions are?</td><td data-l="Why">Expressions avoid a build, but rules matter for GMP, so who may change one matters.</td></tr>
+    <tr><td data-l="">Q10</td><td data-l="Question">Should the MES repo be treated like mimics (ask before each commit)?</td><td data-l="Why">Housekeeping.</td></tr>
+  </tbody></table></div>
+
+  <h3>A possible plan, once answered</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>Task</th><th>What</th></tr></thead><tbody>
+    <tr><td data-l="Task">1. The model</td><td data-l="What"><code>Spec</code>, <code>Rule</code>, <code>Validated</code>, <code>RuleResult</code>, partial evaluation, with tests of composition and of pending rules.</td></tr>
+    <tr><td data-l="Task">2. The MES's rules</td><td data-l="What">The existing checks rewritten as named rules; the recipe-to-template generator; the mixer in the seed data; <code>plan</code> and <code>reserve</code> on top of them, checked against today's behaviour.</td></tr>
+    <tr><td data-l="Task">3. Check and document</td><td data-l="What"><code>SpecCheck</code> and its kinds; the document with its evidence; <code>Allocation.Parts</code>.</td></tr>
+    <tr><td data-l="Task">4. The UI</td><td data-l="What">The Project graph kind; port states, counts and collapse; the holes list; the picker; filling automatically.</td></tr>
+    <tr><td data-l="Task">5. Shown to work</td><td data-l="What">A booking with a bowl that doesn't fit and then one that does; a reservation refused under the lock because the bowl was taken meanwhile; the testers' guide.</td></tr>
+    <tr><td data-l="Task">6. Live (if Q2)</td><td data-l="What">Leaves fed by the Maintenance service and the MES's bookings; a rule that fails after reservation raises an event.</td></tr>
+  </tbody></table></div>
+  <footer>Source: <code>AI/ChangeRequests/CR_064/CR_064.md</code> in the Streamline repository.</footer>
+</div></section>
+</body>
+</html>
