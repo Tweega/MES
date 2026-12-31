@@ -175,7 +175,7 @@ let binderPrep =
     step "B03" "Prepare binder solution" PerBatch
         [ "Weigh purified water into the binder vessel."
           "Add the dispensed povidone K30 slowly with stirring; stir until fully dissolved (clear solution, no lumps)." ]
-        [ LotSelect("water", "EXC-PW")
+        [ LotSelect("lot", "EXC-PW")
           Reading("water", "Purified water", at "platform-balance" "net", Target(purifiedWaterKg, 2M))
           Affirm("pvp", "Entire dispensed quantity of povidone K30 added (container empty)")
           Reading("stir", "Stir time", at "vessel" "timer", Range(15M, 30M))

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falco MES flyer</title>
+<meta name="claude:search" content="A flyer for Falco MES, a manufacturing execution system for batch production: bookings of rooms, equipment and teams that explain what they can't book, recipe steps as forms with live instrument readings, passkey signatures, deviations raised, assessed and closed, and an electronic batch record; and how it works with Streamline, which supplies its live data, runs its rules over streams and carries tasks between people and systems. Printable on A4.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#14191e;--soft:#4b5560;--line:#e3e6e8;--yellow:#fbe7a1;--green:#c4e7c6;--blue:#d6e6f5;--gink:#2f7a3c;--bink:#2a5d8f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(36px,5vw,52px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(24px,2.8vw,30px);font-weight:700;margin-bottom:.4em}
+h3{font-size:19px;font-weight:700;margin:.6em 0 .3em}
+p{margin:.4em 0 .8em;max-width:68ch}
+img{max-width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+figure{margin:0}
+figcaption{font-size:13.5px;color:var(--soft);margin-top:6px;max-width:70ch}
+.band{padding:clamp(26px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.mark{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.mark svg{height:30px;width:auto;border:0}
+.mark span{font:600 15px Inter,sans-serif;color:var(--soft)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.lede{font-size:clamp(17px,1.6vw,19px);max-width:62ch;margin-top:0}
+.sub{font:600 clamp(18px,1.8vw,21px)/1.35 "Inter Tight",sans-serif;color:var(--soft);margin:.6em 0 0}
+.offer{background:var(--yellow);border-radius:10px;padding:18px 20px;margin-top:18px}
+.offer p{margin:.2em 0 .5em;max-width:none}
+.offer ol{margin:.2em 0 0;padding-left:1.3em;columns:2;column-gap:36px}
+.offer li{margin:.3em 0;break-inside:avoid}
+.offer b{font-family:"Inter Tight",sans-serif}
+.intro{max-width:none}
+.flow svg{width:100%;height:auto;display:block}
+.ways{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:14px}
+.ways div{border-top:4px solid var(--blue);padding-top:8px}
+.ways h3{margin-top:0}
+.ways p{font-size:14.5px;margin:.3em 0 0}
+.sect{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(18px,3vw,40px);align-items:start;padding:22px 0;border-top:1px solid var(--line)}
+.sect:first-child{border-top:0;padding-top:0}
+.stack{display:grid;gap:10px}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:10px 0 8px}
+.steps div{border-top:4px solid var(--blue);padding-top:8px}
+.steps b{font-family:"Inter Tight",sans-serif;display:block}
+.steps span{font-size:14px;color:var(--soft)}
+ul{margin:.3em 0 .8em;padding-left:1.1em}
+li{margin:.25em 0}
+.green{background:var(--green)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+.two h3{margin-top:0}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:10px}
+.facts div{background:#fff;border-radius:8px;padding:12px 14px}
+.facts b{display:block;font:700 26px "Inter Tight",sans-serif;color:var(--gink);line-height:1.1}
+.facts span{font-size:13.5px;color:var(--soft)}
+.note{font-size:13px;color:var(--soft);margin-top:14px;max-width:none}
+@media(max-width:820px){.top,.two,.sect{grid-template-columns:minmax(0,1fr)}.ways,.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.offer ol{columns:1}}
+@media(max-width:480px){.ways,.facts{grid-template-columns:minmax(0,1fr)}}
+@media print{
+  @page{size:A4;margin:9mm}
+  html,body{font-size:9pt;line-height:1.4}
+  .band{padding:3mm 0}
+  .mark{margin-bottom:3mm}
+  h1{font-size:22pt} h2{font-size:14pt;margin-bottom:2mm} h3{font-size:10.5pt;margin:2mm 0 1mm}
+  p{max-width:none;margin:1mm 0 2mm}
+  .lede{font-size:11pt;line-height:1.45}
+  .sub{font-size:11.5pt;margin-top:2mm}
+  .offer{padding:3mm 4mm;margin-top:4mm}
+  .offer p,.offer li{font-size:9.5pt}
+  .offer ol{columns:2;column-gap:7mm}
+  .top{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7mm}
+  .ways{grid-template-columns:repeat(4,minmax(0,1fr));gap:4mm;margin-top:3mm}
+  .ways p{font-size:8.5pt}
+  .sect{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:5mm;padding:3mm 0}
+  .stack{gap:2mm}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 4mm;margin:2mm 0}
+  .steps span{font-size:8pt}
+  .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5mm}
+  .facts{grid-template-columns:repeat(4,minmax(0,1fr));gap:3mm;margin-top:2mm}
+  .facts div{padding:2mm 3mm}
+  .facts b{font-size:15pt}
+  .facts span{font-size:8pt}
+  ul{margin:1mm 0} li{margin:.5mm 0}
+  .sect img{max-height:96mm;object-fit:contain;object-position:top left}
+  figcaption{font-size:7.5pt;margin-top:1mm;max-width:none}
+  .note{font-size:7.5pt;margin-top:3mm}
+  .page2{break-before:page}
+  .page3{break-before:page}
+  .sect,figure,.facts,.offer,.flow,.ways,.steps{break-inside:avoid}
+  .offer,.green,.flow{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <div class="mark">
+      <svg viewBox="0 0 150 40" role="img" aria-label="Tweega"><text x="0" y="31" font-family="Inter Tight, sans-serif" font-weight="700" font-size="34"><tspan fill="#a0522d">Tw</tspan><tspan fill="#d9a35b">e</tspan><tspan fill="#5a3218">e</tspan><tspan fill="#a0522d">ga</tspan></text></svg>
+      <span>Falco MES · December 2026</span>
+    </div>
+    <div class="top">
+      <div><h1>Falco MES: batch records that check every step</h1><p class="sub">From the booking to the signed batch record, with live plant data from Streamline.</p></div>
+      <p class="lede">Falco MES runs a production batch the way its recipe says. It books the room, the equipment and the team, and explains anything it can't book. Each step of the recipe is a form: readings come straight from the balances and sensors, and signatures are the passkeys of the people booked. A reading out of specification can't slip through. It is recorded under a deviation, and the run waits until that is assessed. The batch record writes itself as the work is done.</p>
+    </div>
+    <div class="offer">
+      <p><b>What it does</b></p>
+      <ol>
+        <li><b>Bookings that hold:</b> rooms, equipment and people checked for the whole booking, with the reason for each one it can't use.</li>
+        <li><b>Recipes as data:</b> one form engine draws every step, so a new step or a new product is data, not a new screen.</li>
+        <li><b>Live readings:</b> taken from the instrument through Streamline once it is stable; typed in only with a reason, and marked as typed.</li>
+        <li><b>Controls built in:</b> signatures by the people booked, a second person where the recipe asks, deviations assessed and closed, and no release while one is open.</li>
+      </ol>
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="wrap">
+    <h2>How it works with Streamline</h2>
+    <p class="intro">Streamline is the data layer under the MES. It connects to the plant's instruments and systems, runs the rules over their data, and carries work between people and systems. The MES is where people do the work and sign for it.</p>
+    <figure class="flow">
+      <svg viewBox="0 0 960 290" role="img" aria-label="The plant's balances, sensors and systems send readings to Streamline, which sends live readings, events and tasks to Falco MES; the MES sends its bookings, equipment and records back to Streamline.">
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6b7680"/></marker></defs>
+        <g font-family="Inter, sans-serif" fill="#14191e">
+          <g>
+            <rect x="10" y="25" width="190" height="240" rx="10" fill="none" stroke="#9aa4ad"/>
+            <text x="105" y="51" text-anchor="middle" font-weight="600" font-size="15">The plant</text>
+            <rect x="26" y="66" width="158" height="34" rx="6" fill="#f4f1ea"/><text x="105" y="88" text-anchor="middle" font-size="13">Balances</text>
+            <rect x="26" y="108" width="158" height="34" rx="6" fill="#f4f1ea"/><text x="105" y="130" text-anchor="middle" font-size="13">Sensors and PLCs</text>
+            <rect x="26" y="150" width="158" height="34" rx="6" fill="#f4f1ea"/><text x="105" y="172" text-anchor="middle" font-size="13">Historian</text>
+            <rect x="26" y="192" width="158" height="34" rx="6" fill="#f4f1ea"/><text x="105" y="214" text-anchor="middle" font-size="13">LIMS, ERP</text>
+            <text x="105" y="250" text-anchor="middle" font-size="12" fill="#4b5560">OPC UA, MQTT, files, APIs</text>
+          </g>
+          <g>
+            <rect x="290" y="25" width="270" height="240" rx="10" fill="#d6e6f5" stroke="#2a5d8f" stroke-width="1.5"/>
+            <text x="425" y="51" text-anchor="middle" font-weight="600" font-size="15">Streamline</text>
+            <text x="310" y="86" font-size="13">sources, live and recorded</text>
+            <text x="310" y="114" font-size="13">rules as functions over streams</text>
+            <text x="310" y="142" font-size="13">events when something changes</text>
+            <text x="310" y="170" font-size="13">a recipe runner that sends tasks</text>
+            <text x="310" y="198" font-size="13">to people and systems</text>
+            <text x="425" y="250" text-anchor="middle" font-size="12" fill="#4b5560">pages, alarms and analysis too</text>
+          </g>
+          <g>
+            <rect x="650" y="25" width="300" height="240" rx="10" fill="#c4e7c6" stroke="#2f7a3c" stroke-width="1.5"/>
+            <text x="800" y="51" text-anchor="middle" font-weight="600" font-size="15">Falco MES</text>
+            <rect x="668" y="66" width="264" height="34" rx="6" fill="#fff"/><text x="800" y="88" text-anchor="middle" font-size="13">Planner and bookings</text>
+            <rect x="668" y="108" width="264" height="34" rx="6" fill="#fff"/><text x="800" y="130" text-anchor="middle" font-size="13">Step forms and signatures</text>
+            <rect x="668" y="150" width="264" height="34" rx="6" fill="#fff"/><text x="800" y="172" text-anchor="middle" font-size="13">Deviations</text>
+            <rect x="668" y="192" width="264" height="34" rx="6" fill="#fff"/><text x="800" y="214" text-anchor="middle" font-size="13">Electronic batch record</text>
+            <text x="800" y="250" text-anchor="middle" font-size="12" fill="#2f5a36">for the people doing the work</text>
+          </g>
+          <g fill="none" stroke="#6b7680" stroke-width="1.5">
+            <path d="M200 145H288" marker-end="url(#arr)"/>
+            <path d="M560 105H648" marker-end="url(#arr)"/>
+            <path d="M648 190H560" marker-end="url(#arr)"/>
+          </g>
+          <text x="244" y="136" text-anchor="middle" font-size="12" fill="#4b5560">readings</text>
+          <text x="604" y="88" text-anchor="middle" font-size="12" fill="#4b5560">live readings,</text>
+          <text x="604" y="124" text-anchor="middle" font-size="12" fill="#4b5560">events, tasks</text>
+          <text x="604" y="208" text-anchor="middle" font-size="12" fill="#4b5560">bookings,</text>
+          <text x="604" y="222" text-anchor="middle" font-size="12" fill="#4b5560">records</text>
+        </g>
+      </svg>
+    </figure>
+    <div class="ways">
+      <div>
+        <h3>Live readings</h3>
+        <p>Every reading on a form names its channel: a room's temperature, a balance's net weight. Streamline supplies it from the plant's own sources, so the form shows the balance settling and takes the value only once it is stable. The same channel can feed a Streamline page, an alarm or a calculation.</p>
+      </div>
+      <div>
+        <h3>Equipment kept fit</h3>
+        <p>The planner's rules (in service until the booking ends, cleared for the purpose, not booked twice) run in Streamline over the equipment's own data. A booked press that falls overdue raises an event as soon as it does, not at the equipment check on the day.</p>
+      </div>
+      <div>
+        <h3>Work gathered by recipe</h3>
+        <p>A step that needs other people or systems, such as a lab result, a dropped file or another sign-off, runs on Streamline's recipe runner. Each person sees their tasks in one place, and the run waits for the answers, through restarts.</p>
+      </div>
+      <div>
+        <h3>Requirements with holes</h3>
+        <p>A recipe asks for equipment by slot and type; a booking fills each slot with a real item, and every gap is shown with its reason. It is the model Streamline uses to tell whether a pipeline will flow: inputs, types, and a check before anything runs.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band page2">
+  <div class="wrap">
+    <div class="sect">
+      <div>
+        <h2>Bookings that explain themselves</h2>
+        <p>A booking reserves a room, each piece of equipment and a team for a date range. The planner offers only what is free and fit for the whole booking, fills in the rest, and says why everything else is out: an R&amp;D-only room, a room without a tablet press, a press overdue for service.</p>
+        <ul>
+          <li><b>Rooms:</b> cleared for the purpose (R&amp;D or production), with fixed equipment that covers the recipe.</li>
+          <li><b>Equipment:</b> in service until the booking <i>ends</i>, not just today. Tooling, screens, bins and filter bags are reserved with their parent machine.</li>
+          <li><b>People:</b> hold the role, aren't on leave, aren't booked elsewhere; one role each.</li>
+        </ul>
+        <p>A supervisor signs the reservation with their passkey, and everything is checked again at that moment.</p>
+      </div>
+      <figure>
+        <img src="img/planner.jpg" alt="The booking planner for four batches from 5 January: LAB-03 is chosen and LAB-07 is also available; every other room lists why it can't be used, such as R&amp;D only, no tablet press, or TPR-09 overdue for service since 26 December.">
+        <figcaption>Planning four batches from 5 January. Two suites can take the recipe; every other room says why it can't. LAB-09's tablet press has been overdue for service since 26 December.</figcaption>
+      </figure>
+    </div>
+    <div class="sect">
+      <div>
+        <h2>Every step a form, every reading live</h2>
+        <p>The recipe is data: its steps, their fields, and who must sign each. One form engine draws every step from it, from the room's clean before the first batch to compression and yield. Seven kinds of field cover them all: notes, confirmations, readings, entries, lots, equipment checks and cleaning checks.</p>
+        <p>A lot must be released and in date, and its scanned label must match. A reading shows the instrument live, waits for it to settle, and is captured with a click. Re-weighing is a button; typing a value in needs a reason, which the record keeps.</p>
+        <p>Only staff booked on the run, in a role the step allows, can sign it, each with their own passkey. Where the recipe asks for a second person, the same person can't sign twice.</p>
+      </div>
+      <figure>
+        <img src="img/dispense.jpg" alt="Dispensing the active ingredient for batch 2: the lot to select and scan, the balance reading 1.002 kg live, stable and in spec against 0.995 to 1.005 kg, the label confirmation, and the two signatures.">
+        <figcaption>Dispensing the active ingredient for batch 2. The balance has settled at 1.002 kg, inside 0.995–1.005 kg, ready to capture; the lot, the label and two signatures complete the step.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band page3">
+  <div class="wrap">
+    <div class="sect">
+      <div>
+        <h2>Deviations, not workarounds</h2>
+        <p>A reading out of specification is refused unless it is recorded under a deviation.</p>
+        <div class="steps">
+          <div><b>Raise</b><span>those signing the step say what happened and what they did</span></div>
+          <div><b>Hold</b><span>nothing more is recorded on the run</span></div>
+          <div><b>Assess</b><span>a supervisor who didn't sign it: continue at risk, or repeat the step</span></div>
+          <div><b>Close</b><span>QA: root cause, investigation, CAPA, product impact</span></div>
+        </div>
+        <p>A critical deviation can't continue at risk. A repeated step's first record is voided, not deleted: it stays, greyed out, for the audit.</p>
+      </div>
+      <figure>
+        <img src="img/deviation.jpg" alt="Deviation DEV-0001: the weight of 10 tablets, 2.67 g against 2.5 g ± 5%, raised at compression in batch 1 from telemetry, assessed as minor and continued at risk by the supervisor, awaiting QA closure.">
+        <figcaption>A tablet weight over its limit, raised at compression in batch 1, assessed as minor by the supervisor and continued at risk. It now waits for QA to close it.</figcaption>
+      </figure>
+    </div>
+    <div class="sect">
+      <div>
+        <h2>The batch record, written as the work is done</h2>
+        <p>Every signed step goes straight into the electronic batch record: each value with its unit and instrument, where it came from (telemetry, or typed in with its reason), and who signed it and when. The equipment used is listed item by item.</p>
+        <p>While any deviation is open, the record says <b>NOT RELEASABLE</b>.</p>
+        <p>Each change is saved before it is shown. If a save fails, the change is undone and the user is told: nothing appears done that wasn't recorded.</p>
+      </div>
+      <figure>
+        <img src="img/record.jpg" alt="The electronic batch record of run RUN-B-1000: the equipment used, item by item; NOT RELEASABLE, with one open deviation to be closed by QA; and the deviation listed with its value, specification, severity and decision.">
+        <figcaption>The batch record so far: the equipment used, item by item; the release status, held by the open deviation; and the deviation, with its severity and decision. The signed steps follow.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band green">
+  <div class="wrap">
+    <h2>Working today</h2>
+    <div class="two">
+      <div>
+        <h3>Falco MES</h3>
+        <ul>
+          <li>Bookings of rooms, equipment and teams, with the reasons for every refusal.</li>
+          <li>Recipe steps drawn as forms, with live readings, lots scanned, and passkey signatures.</li>
+          <li>Deviations raised, held, assessed and closed; release blocked while one is open.</li>
+          <li>The electronic batch record, saved safely after every change.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>With Streamline</h3>
+        <ul>
+          <li>Live readings from the plant's instruments and systems.</li>
+          <li>Rules run as functions over streams, raising events when something changes.</li>
+          <li>A recipe runner that sends tasks to people and systems and waits for their answers.</li>
+          <li>Pages, alarms and analysis on the same data.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="facts">
+      <div><b>36</b><span>steps recorded in a two-batch run</span></div>
+      <div><b>7</b><span>kinds of field draw every step</span></div>
+      <div><b>10</b><span>rooms in the demonstration plant</span></div>
+      <div><b>4</b><span>stages to every deviation</span></div>
+    </div>
+    <p class="note">Shown on demonstration data: Veltrazine 50 mg tablets is an invented product, and the people and equipment are fictitious.</p>
+  </div>
+</section>
+
+</body>
+</html>

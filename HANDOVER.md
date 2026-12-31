@@ -115,9 +115,19 @@ A step key is `R01` for run-level steps and `B02.3@2` for step B02.3 of batch 2.
 
 There are no automated tests. Each feature was checked by building warning-free and then driving the running server
 over HTTP with PowerShell `Invoke-WebRequest`. The checks posted forms, asserted on redirects (`-MaximumRedirection 0`)
-and on `class="err"` / `banner err` text, and restarted the server to check persistence. The browser UI (live polling,
-Capture, the manual toggle, planner auto-refresh) has **not been looked at in a real browser**. Doing that would be a
-good first step if a browser tool is available.
+and on `class="err"` / `banner err` text, and restarted the server to check persistence.
+
+The pages were first seen in a browser on 2026-12-31, as headless Edge screenshots for the flyer (`flyer/`,
+`Falco-MES-flyer.pdf`), after a run had been driven over HTTP through batch 1, deviation included. That found three
+faults, now fixed:
+- B03 had two fields with the id `water` (the lot and the reading), so a browser posted both values under one name, and
+  no run could get past B03. The lot field is now `lot`, as in the dispensing steps. Field ids must be unique within a
+  step.
+- The planner's room cards ran their lines together: `.planner label { display: block }` beat `.roomopt`'s grid.
+- The run page's status pills stretched on steps whose names wrap.
+
+The live reading widget was seen polling and settling ("stable · in spec"). Clicking through it (Capture, the manual
+toggle, planner auto-refresh) in an interactive browser still hasn't been done.
 
 Demo passkeys are listed on `/sim`. The useful ones: Amira P01 `4821` (Operator), Tomasz P02 `735190` (Operator),
 Grace P03 `2468` (Supervisor+Operator), Dev P04 `1357` (Cleaner), Lena P05 `K7Q2` (Cleaner), Sam P06 `908172` (QA),

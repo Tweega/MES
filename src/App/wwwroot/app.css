@@ -68,7 +68,7 @@ tr.total td { font-weight: 600; }
 .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
 .groups .card { margin: 0; }
 ol.steps { list-style: none; margin: 0; padding: 0; }
-.step { display: flex; justify-content: space-between; gap: .5rem; padding: .35rem 0; border-bottom: 1px dashed var(--line); }
+.step { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; padding: .35rem 0; border-bottom: 1px dashed var(--line); }
 .step a { color: var(--ink); text-decoration: none; }
 .step a:hover { text-decoration: underline; }
 .step.locked a { color: var(--muted); }
@@ -166,7 +166,7 @@ tr.freecount td.full { background: var(--bad-bg); color: var(--bad); }
   display: block; width: 100%; margin-top: .25rem; padding: .5rem; font: inherit; border: 1px solid var(--line); border-radius: 6px; min-height: 42px; background: #fff;
 }
 .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .7rem; }
-.roomopt { display: grid; grid-template-columns: auto 1fr; gap: .15rem .6rem; border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; cursor: pointer; }
+.rooms .roomopt { display: grid; grid-template-columns: auto 1fr; align-content: start; gap: .15rem .6rem; border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; cursor: pointer; }
 .roomopt input { grid-row: span 3; width: 20px; height: 20px; margin-top: .1rem; }
 .roomopt.no { background: #fafafa; color: var(--muted); }
 .roomopt.selected { border-color: var(--accent); box-shadow: 0 0 0 2px #c6d6f3; }
